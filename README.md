@@ -44,6 +44,9 @@ Proyecto académico que aplica el patrón **MVC**, operaciones **CRUD** y **aute
 - **Código de jugador autogenerado** (`IDENTITY` de PostgreSQL): no se escribe a mano. Nombre, posición, edad, valoraciones y equipo también se validan en el servidor.
 - **Dropdowns en cascada:** al elegir el **país** se cargan solo las **ligas** de ese país (no se escribe ninguna clave foránea a mano).
 - **Validación en Back-End de la URL del stream:** debe ser `https://` y única; título, estado y liga también se validan en el servidor antes de grabar. Las restricciones `UNIQUE`, `FOREIGN KEY` y `CHECK` de la BD son la última barrera.
+- **Core: convocatorias con match de talento.** Un equipo publica qué busca (posición, rango de edad, pesos de ritmo, tiro y pase, cupos y fecha de cierre).
+  - **Match** ([`controllers/match.js`](controllers/match.js), comprobación: `node controllers/match.js`): quedan fuera los no disponibles, fuera de edad, del mismo club o sin posición compatible. Puntaje = promedio ponderado × factor de posición (1 si es la misma, 0,8 si es afín).
+  - **Proceso:** invitado → en prueba → fichado o descartado, sin saltar pasos. El fichaje cambia al jugador de equipo y descuenta el cupo en una sola transacción.
 - **Contraseña encriptada** con hash MD5.
 - **Credenciales fuera del código:** se configuran en un archivo `.env` que no se sube a Git.
 
@@ -80,7 +83,7 @@ cd Crud-Login
 npm install
 ```
 
-2. Crear la base de datos en **pgAdmin 4**: clic derecho en *Databases → Create → Database* con el nombre `pomasqui_stream`; luego abrir *Query Tool*, cargar [`db/schema.sql`](db/schema.sql) y ejecutarlo (F5). Crea las tablas `paises`, `ligas`, `streams` y datos de ejemplo. Después ejecuta, en este orden, [`db/liga.sql`](db/liga.sql) y [`db/peloteros.sql`](db/peloteros.sql) (jugadores, publicaciones, me gusta, comentarios, equipos seguidos y guardados). El primero: carga los equipos, la tabla de posiciones y los goleadores reales de la categoría MAXIMA de la [Liga Barrial de Pomasqui](https://pomasqui.sadcaftorneos.com/maxima/inicio).
+2. Crear la base de datos en **pgAdmin 4**: clic derecho en *Databases → Create → Database* con el nombre `pomasqui_stream`; luego abrir *Query Tool*, cargar [`db/schema.sql`](db/schema.sql) y ejecutarlo (F5). Crea las tablas `paises`, `ligas`, `streams` y datos de ejemplo. Después ejecuta, en este orden, [`db/liga.sql`](db/liga.sql) y [`db/peloteros.sql`](db/peloteros.sql) (jugadores, publicaciones, me gusta, comentarios, equipos seguidos y guardados). Por último ejecuta [`db/convocatorias.sql`](db/convocatorias.sql) (core; no borra datos). `db/liga.sql` carga los equipos, la tabla de posiciones y los goleadores reales de la categoría MAXIMA de la [Liga Barrial de Pomasqui](https://pomasqui.sadcaftorneos.com/maxima/inicio).
 
 3. Crear el archivo de configuración a partir de la plantilla:
 
@@ -104,7 +107,7 @@ npm start
 
 1. Subir el repositorio a GitHub.
 2. En [Render](https://render.com): **New → PostgreSQL** (plan gratuito). Copiar la *External Database URL*.
-3. Cargar los datos desde pgAdmin: *Register → Server* con los datos de la base de Render (SSL en *require*) y ejecutar `db/schema.sql`, `db/liga.sql` y `db/peloteros.sql` en ese orden.
+3. Cargar los datos desde pgAdmin: *Register → Server* con los datos de la base de Render (SSL en *require*) y ejecutar `db/schema.sql`, `db/liga.sql`, `db/peloteros.sql` y `db/convocatorias.sql` en ese orden.
 4. **New → Web Service**, conectar el repositorio y configurar:
    - Build Command: `npm install`
    - Start Command: `npm start`
@@ -139,6 +142,11 @@ npm start
 | GET/POST | `/api/jugadores` | Listar / crear jugadores | Sí |
 | PUT/DELETE | `/api/jugadores/:id` | Editar / eliminar jugador | Sí |
 | POST | `/api/jugadores/:id/guardar` | Guardar jugador (alterna) | Sí |
+| GET/POST | `/api/convocatorias` | Listar / publicar convocatorias | Sí |
+| GET | `/api/convocatorias/:id` | Ranking del match y proceso | Sí |
+| POST | `/api/convocatorias/:id/invitar` | Invitar a un candidato | Sí |
+| POST | `/api/convocatorias/:id/cerrar` | Cerrar convocatoria | Sí |
+| POST | `/api/postulaciones/:id/estado` | Avanzar de estado | Sí |
 | GET | `/api/paises` | Listar países | Sí |
 | GET | `/api/paises/:id/ligas` | Ligas de un país (dropdown en cascada) | Sí |
 | GET | `/api/streams` | Listar streams | Sí |
@@ -163,6 +171,7 @@ Crud-Login/
 ├── models/            # Conexión y consultas a PostgreSQL
 ├── db/schema.sql      # Tablas y datos de ejemplo
 ├── db/peloteros.sql   # Jugadores y red social
+├── db/convocatorias.sql  # Core: convocatorias y postulaciones
 ├── db/liga.sql        # Datos de la liga (generado por el script)
 ├── db/migracion-solo-ecuador.sql  # Para bases ya creadas: deja solo Ecuador (LigaPro + liga barrial)
 ├── scripts/scrape-liga.js  # Descarga los datos de la liga y genera db/liga.sql

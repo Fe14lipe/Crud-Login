@@ -156,6 +156,7 @@
     <a href="#" data-nav="inicio" onclick="ir('inicio');return false">Inicio</a>
     <a href="#" data-nav="explorar" onclick="ir('explorar');return false">Explorar</a>
     <a href="#" data-nav="red" onclick="ir('red');return false">Mi red</a>
+    <a href="#" data-nav="conv" onclick="ir('conv');return false">Convocatorias</a>
     <a href="#" data-nav="admin" onclick="ir('admin');return false">Admin</a>
     <button class="avatar" id="logout" title="Cerrar sesión">…</button>
   </nav>
@@ -181,6 +182,7 @@
       <button data-nav="inicio" onclick="ir('inicio')">▤ Mi vestuario</button>
       <button data-nav="guardados" onclick="ir('guardados')">☆ Jugadores guardados <span class="n" id="nGuard"></span></button>
       <button data-nav="red" onclick="ir('red')">◈ Mis equipos <span class="n" id="nSeg"></span></button>
+      <button data-nav="conv" onclick="ir('conv')">◎ Convocatorias</button>
       <button data-nav="admin" onclick="ir('admin')">✎ Administrar jugadores</button>
     </div>
     <div class="mas">TU FÚTBOL, MÁS CERCA
@@ -218,6 +220,7 @@
   // ============ estado ============
   let vista = 'inicio', yo = {}, jugadores = [], publicaciones = [], equipos = [], liga = { posiciones: [], goleadores: [] }, streams = [];
   let soloMias = false, editJ = null, editS = null;
+  let convocatorias = [], convId = null, detalle = null;
 
   // ============ tarjeta dorada ============
   const PIEL = ['#c98f5f', '#8a5a3c', '#d9a074', '#6b4228'], PELO = ['#2a1b14', '#1a1210', '#3b2a1c', '#14100e'];
@@ -352,16 +355,88 @@
           <td><button onclick="editarS(${s.id})">Editar</button> <button class="del" onclick="borrarS(${s.id})">Eliminar</button></td></tr>`).join('')}</tbody></table>
     </div>`;
 
+  // ============ core: convocatorias con match ============
+  const POS = ['POR','DFC','LD','LI','MCD','MC','MCO','ED','EI','DC'];
+  const coma = (n) => Number(n).toFixed(1).replace('.', ',');
+
+  const vConv = () => {
+    const d = detalle, c = d?.convocatoria;
+    const accionesDe = (p) => p.estado === 'invitado' ? `<button onclick="avanzar(${p.id},'prueba')">Pasar a prueba</button>`
+      : p.estado === 'prueba' ? `<button onclick="avanzar(${p.id},'fichado')">Fichar</button> <button class="del" onclick="avanzar(${p.id},'descartado')">Descartar</button>` : '';
+    return `
+    <div class="sec"><h2>Convocatorias</h2></div>
+    <div class="box panel">
+      <form class="admin" id="fC">
+        <select id="cPais" required></select>
+        <select id="cLiga" required><option value="">Liga...</option></select>
+        <select id="cEquipo" required><option value="">Equipo...</option></select>
+        <select id="cPos">${POS.map((p) => `<option ${p === 'DC' ? 'selected' : ''}>${p}</option>`).join('')}</select>
+        <input id="cMin" type="number" min="14" max="60" placeholder="Edad mínima" required>
+        <input id="cMax" type="number" min="14" max="60" placeholder="Edad máxima" required>
+        <input id="cRitmo" type="number" min="0" max="10" placeholder="Ritmo (0-10)" required>
+        <input id="cTiro" type="number" min="0" max="10" placeholder="Tiro (0-10)" required>
+        <input id="cPase" type="number" min="0" max="10" placeholder="Pase (0-10)" required>
+        <input id="cCupos" type="number" min="1" max="20" placeholder="Cupos" required>
+        <label class="chk">Cierra <input id="cCierra" type="date" required></label>
+        <button class="btn-p">Publicar convocatoria</button>
+      </form>
+      <p class="err" id="errC"></p>
+      <table><thead><tr><th>Equipo</th><th>Busca</th><th>Edad</th><th class="c">Cupos</th><th>Cierra</th><th>Estado</th><th></th></tr></thead>
+        <tbody>${convocatorias.map((x) => `<tr class="${x.id === convId ? 'lider' : ''}"><td>${esc(x.equipo)}</td><td>${esc(x.posicion)}</td><td>${x.edad_min}-${x.edad_max}</td><td class="c">${x.cupos}</td><td>${esc(x.cierra)}</td>
+          <td><span class="badge">${x.abierta ? 'ABIERTA' : 'CERRADA'}</span></td><td><button onclick="verConv(${x.id})">Ver match</button></td></tr>`).join('') || '<tr><td colspan="7">Aún no hay convocatorias.</td></tr>'}</tbody></table>
+    </div>
+    ${!c ? '' : `
+    <div class="sec"><h2>Match: ${esc(c.equipo)} busca ${esc(c.posicion)}</h2></div>
+    <div class="box panel">
+      <p class="nota" style="margin:0 0 10px">Pesos: ritmo ${c.peso_ritmo}, tiro ${c.peso_tiro}, pase ${c.peso_pase}. La posición afín puntúa al 80 %.
+        ${c.abierta ? `<button class="btn-borde" style="margin:0 0 0 8px" onclick="cerrarConv(${c.id})">Cerrar convocatoria</button>` : ''}</p>
+      <p class="err" id="errM"></p>
+      <table><thead><tr><th class="c">#</th><th>Candidato</th><th>Equipo actual</th><th>Pos</th><th class="c">Base</th><th class="c">Factor</th><th class="c">Puntaje</th><th></th></tr></thead>
+        <tbody>${d.candidatos.map((j, i) => `<tr><td class="c">${i + 1}</td><td>${esc(j.nombre)}</td><td>${esc(j.equipo)}</td><td>${esc(j.posicion)}</td><td class="c">${coma(j.base)}</td><td class="c">${j.factor === 1 ? '1' : '0,8'}</td><td class="c pts">${coma(j.puntaje)}</td>
+          <td><button onclick="invitar(${c.id},${j.id})">Invitar</button></td></tr>`).join('') || `<tr><td colspan="8">${c.abierta ? 'No hay más candidatos compatibles.' : 'Convocatoria cerrada.'}</td></tr>`}</tbody></table>
+    </div>
+    <div class="sec"><h2>Proceso</h2></div>
+    <div class="box panel"><table><thead><tr><th>Jugador</th><th class="c">Puntaje</th><th>Estado</th><th>Nota</th><th></th></tr></thead>
+      <tbody>${d.postulaciones.map((p) => `<tr><td>${esc(p.nombre)}</td><td class="c">${coma(p.puntaje)}</td><td><span class="badge">${esc(p.estado.toUpperCase())}</span></td><td>${esc(p.nota)}</td><td>${accionesDe(p)}</td></tr>`).join('') || '<tr><td colspan="5">Todavía no invitas a nadie.</td></tr>'}</tbody></table></div>`}`;
+  };
+
+  async function iniciarConv() {
+    await llenarPaises($('cPais'));
+    $('cPais').onchange = async () => { await llenarLigas($('cLiga'), $('cPais').value); llenarEquipos('', '', $('cEquipo')); };
+    $('cLiga').onchange = () => llenarEquipos($('cLiga').value, '', $('cEquipo'));
+    $('fC').onsubmit = crearConv;
+  }
+
+  async function crearConv(e) {
+    e.preventDefault();
+    const v = (id) => $(id).value;
+    let nueva;
+    try {
+      nueva = await post('/api/convocatorias', { equipo_id: v('cEquipo'), posicion: v('cPos'), edad_min: v('cMin'), edad_max: v('cMax'),
+        peso_ritmo: v('cRitmo'), peso_tiro: v('cTiro'), peso_pase: v('cPase'), cupos: v('cCupos'), cierra: v('cCierra') }, $('errC'));
+    } catch { return; }
+    verConv(nueva.id);
+  }
+  function verConv(id) { convId = id; refrescar(); }
+  const invitar = async (c, j) => { await post(`/api/convocatorias/${c}/invitar`, { jugador_id: j }, $('errM')); refrescar(); };
+  const cerrarConv = async (id) => { if (confirm('¿Cerrar esta convocatoria?')) { await post(`/api/convocatorias/${id}/cerrar`, {}, $('errM')); refrescar(); } };
+  async function avanzar(id, estado) {
+    if (estado === 'fichado' && !confirm('¿Fichar al jugador? Cambiará de equipo.')) return;
+    await post(`/api/postulaciones/${id}/estado`, { estado }, $('errM'));
+    refrescar();
+  }
+
   // ============ render ============
   function pintar() {
     document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('on', b.dataset.nav === vista || (vista === 'inicio' && b.dataset.nav === 'inicio')));
-    $('vista').innerHTML = { inicio: vInicio, explorar: vExplorar, red: vRed, guardados: vGuardados, admin: vAdmin }[vista]();
+    $('vista').innerHTML = { inicio: vInicio, explorar: vExplorar, red: vRed, guardados: vGuardados, conv: vConv, admin: vAdmin }[vista]();
     $('nGuard').textContent = yo.guardados || ''; $('nSeg').textContent = yo.seguidos || '';
     $('stPub').textContent = yo.publicaciones ?? 0; $('stLikes').textContent = yo.me_gusta ?? 0;
     if (vista === 'inicio') {
       $('fPub').addEventListener('submit', (e) => { e.preventDefault(); publicar(); });
     }
     if (vista === 'admin') iniciarAdmin();
+    if (vista === 'conv') iniciarConv();
   }
 
   async function ir(v) { vista = v; if (v === 'inicio') soloMias = false; await refrescar(); window.scrollTo({ top: 0 }); }
@@ -374,6 +449,11 @@
     if (['explorar', 'red'].includes(vista)) tareas.push(api('/api/equipos').then((d) => (equipos = d)));
     if (vista === 'explorar') tareas.push(api('/api/liga').then((d) => (liga = d)));
     if (vista === 'admin') tareas.push(api('/api/streams').then((d) => (streams = d)));
+    if (vista === 'conv') tareas.push(api('/api/convocatorias').then(async (d) => {
+      convocatorias = d;
+      if (!d.some((c) => c.id === convId)) convId = d[0]?.id ?? null;
+      detalle = convId ? await api(`/api/convocatorias/${convId}`) : null;
+    }));
     await Promise.all(tareas);
     $('nombreUsuario').textContent = yo.usuario; $('ini').textContent = yo.ini; $('logout').textContent = yo.ini;
     pintar();
@@ -428,10 +508,10 @@
     sel.innerHTML = '<option value="">Liga...</option>' + l.map((x) => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
     sel.value = valor;
   }
-  async function llenarEquipos(ligaId, valor = '') {
+  async function llenarEquipos(ligaId, valor = '', sel = $('jEquipo')) {
     const e = ligaId ? await api(`/api/ligas/${ligaId}/equipos`) : [];
-    $('jEquipo').innerHTML = '<option value="">Equipo...</option>' + e.map((x) => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
-    $('jEquipo').value = valor;
+    sel.innerHTML = '<option value="">Equipo...</option>' + e.map((x) => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+    sel.value = valor;
   }
 
   async function iniciarAdmin() {
@@ -475,7 +555,7 @@
   async function borrarS(id) { if (confirm('¿Eliminar este stream?')) { await api(`/api/streams/${id}`, { method: 'DELETE' }); refrescar(); } }
 
   // ============ eventos globales ============
-  buscar.addEventListener('input', () => { if (vista !== 'admin') pintar(); }); // en admin no, para no borrar lo que se está escribiendo
+  buscar.addEventListener('input', () => { if (!['admin', 'conv'].includes(vista)) pintar(); }); // en formularios no, para no borrar lo que se está escribiendo
   $('misPub').addEventListener('click', () => { soloMias = true; vista = 'inicio'; refrescar(); });
   $('logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); location.href = '/login.html'; });
 

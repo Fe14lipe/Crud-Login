@@ -18,6 +18,7 @@ const md5 = (texto) => crypto.createHash('md5').update(texto).digest('hex');
 const Liga = require('./controllers/liga');
 const Social = require('./controllers/social');
 const Jugadores = require('./controllers/jugadores');
+const Convocatorias = require('./controllers/convocatorias');
 const Streams = require('./controllers/streams'); // los streams viven en PostgreSQL (models/)
 const users = [{ username: ADMIN_USER, password: ADMIN_PASSWORD_HASH }]; // la contraseña se guarda encriptada (MD5)
 
@@ -72,6 +73,14 @@ app.get('/api/streams', requireAuth, wrap(Streams.listar));
 app.post('/api/streams', requireAuth, wrap(Streams.crear));
 app.put('/api/streams/:id', requireAuth, wrap(Streams.actualizar));
 app.delete('/api/streams/:id', requireAuth, wrap(Streams.eliminar));
+
+// CORE: convocatorias con match de talento
+app.get('/api/convocatorias', requireAuth, wrap(Convocatorias.listar));
+app.post('/api/convocatorias', requireAuth, wrap(Convocatorias.crear));
+app.get('/api/convocatorias/:id', requireAuth, wrap(Convocatorias.detalle));
+app.post('/api/convocatorias/:id/cerrar', requireAuth, wrap(Convocatorias.cerrar));
+app.post('/api/convocatorias/:id/invitar', requireAuth, wrap(Convocatorias.invitar));
+app.post('/api/postulaciones/:id/estado', requireAuth, wrap(Convocatorias.avanzar));
 
 // VIEWS
 app.get('/', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'views', 'index.html')));

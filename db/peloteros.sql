@@ -1,6 +1,7 @@
 -- Parte social y jugadores de Peloteros. Ejecutar DESPUÉS de db/schema.sql y db/liga.sql
 
-DROP TABLE IF EXISTS comentarios, likes, guardados, seguidos, publicaciones, jugadores CASCADE;
+-- (si recargas desde cero, ejecuta después db/convocatorias.sql)
+DROP TABLE IF EXISTS postulaciones, convocatorias, comentarios, likes, guardados, seguidos, publicaciones, jugadores CASCADE;
 
 CREATE TABLE jugadores (
   id         SERIAL PRIMARY KEY,
