@@ -73,7 +73,7 @@
     .carta .oro { position: relative; height: 262px; padding: 16px 14px; color: var(--oro-osc); background: repeating-conic-gradient(from 0deg at 50% 12%, #eed694 0 6deg, #e1c273 6deg 14deg); clip-path: polygon(0 4%, 6% 0, 94% 0, 100% 4%, 100% 88%, 50% 100%, 0 88%); filter: drop-shadow(0 4px 6px rgba(90, 67, 16, .25)); }
     .carta .oro::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.35), rgba(160,120,30,.18)); pointer-events: none; }
     .media { position: absolute; left: 16px; top: 12px; text-align: left; z-index: 1; font-weight: 800; }
-    .media .num { font-size: 38px; line-height: 1; }
+    .media .num { font-size: 32px; line-height: 1; }
     .media .pos { font-size: 12px; margin-top: 8px; padding-left: 4px; }
     .media .pais { font-size: 9px; margin-top: 8px; padding-left: 4px; }
     .carta svg { position: absolute; left: 50%; top: 14px; width: 130px; height: 108px; transform: translateX(-8%); z-index: 1; }
@@ -228,7 +228,7 @@
   const carta = (j, botones = true) => `
     <div class="carta">
       <div class="oro">
-        <div class="media"><div class="num">${j.media}</div><div class="pos">${esc(j.posicion)}</div><div class="pais">EC</div></div>
+        <div class="media"><div class="num" title="${j.promesa ? 'Puntaje de joven promesa' : 'Media'}">${j.promesa ? coma(j.promesa.puntaje) : j.media}</div><div class="pos">${esc(j.posicion)}</div><div class="pais">EC</div></div>
         ${botones ? `<button class="guardada" title="${j.guardado ? 'Quitar de guardados' : 'Guardar jugador'}" onclick="guardar(${j.id})">${j.guardado ? '★' : '☆'}</button>` : ''}
         ${cara(j.id)}
         <div class="nombre">${esc(j.nombre)}</div>
@@ -244,8 +244,11 @@
   // ============ vistas ============
   const vInicio = () => {
     const f = filtro();
-    const lista = jugadores.filter((j) => coincide(j.nombre, j.equipo, j.posicion));
-    const mostrar = f ? lista : lista.slice(0, 3);
+    // Ordenadas por el algoritmo de promesa (empate: la más joven). Al buscar se muestran todos los jugadores.
+    const pts = (j) => j.promesa?.puntaje ?? 0;
+    const lista = jugadores.filter((j) => coincide(j.nombre, j.equipo, j.posicion))
+      .sort((a, b) => pts(b) - pts(a) || a.edad - b.edad || a.nombre.localeCompare(b.nombre));
+    const mostrar = f ? lista : lista.filter((j) => j.promesa).slice(0, 3);
     const posts = publicaciones.filter((p) => (!soloMias || p.autor === yo.usuario) && coincide(p.texto, p.autor));
     return `
     <section class="hero">
@@ -259,7 +262,7 @@
 
     <div class="sec" id="promesas"><div class="eyebrow">El futuro juega aquí</div><h2>Jóvenes promesas <span class="ico">✦</span></h2></div>
     <div class="cards">${mostrar.map((j) => carta(j)).join('') || '<p class="vacio">Sin resultados</p>'}</div>
-    <p class="nota">Perfiles y valoraciones ilustrativos · Potencial barrial</p>
+    <p class="nota">Puntaje de promesa (hasta 21 años) = media según la posición + 1,5 por cada año bajo 22. Perfiles y valoraciones ilustrativos.</p>
 
     <div class="box compose">
       <form class="fila" id="fPub"><span class="avatar">${esc(yo.ini)}</span>
@@ -333,8 +336,8 @@
         <button class="btn-p" id="jSave">${editJ ? 'Guardar cambios' : 'Agregar jugador'}</button>
       </form>
       <p class="err" id="errJ"></p>
-      <table><thead><tr><th>Cód.</th><th>Cédula</th><th>Jugador</th><th>Equipo</th><th>Pos</th><th class="c">Edad</th><th class="c">Media</th><th></th></tr></thead>
-        <tbody>${jugadores.map((j) => `<tr><td>${j.codigo}</td><td>${mascara(j.cedula)}</td><td>${esc(j.nombre)}</td><td>${esc(j.equipo)}</td><td>${esc(j.posicion)}</td><td class="c">${j.edad}</td><td class="c pts">${j.media}</td>
+      <table><thead><tr><th>Cód.</th><th>Cédula</th><th>Jugador</th><th>Equipo</th><th>Pos</th><th class="c">Edad</th><th class="c">Media</th><th class="c">Promesa</th><th></th></tr></thead>
+        <tbody>${jugadores.map((j) => `<tr><td>${j.codigo}</td><td>${mascara(j.cedula)}</td><td>${esc(j.nombre)}</td><td>${esc(j.equipo)}</td><td>${esc(j.posicion)}</td><td class="c">${j.edad}</td><td class="c pts">${j.media}</td><td class="c">${j.promesa ? coma(j.promesa.puntaje) : '—'}</td>
           <td><button onclick="editarJ(${j.id})">Editar</button> <button class="del" onclick="borrarJ(${j.id})">Eliminar</button></td></tr>`).join('')}</tbody></table>
     </div>
 
@@ -491,7 +494,8 @@
     const j = jugadores.find((x) => x.id === id);
     $('modal').innerHTML = `${carta(j, false)}<h3>${esc(j.nombre)}</h3>
       <dl><dt>Equipo</dt><dd>${esc(j.equipo)}</dd><dt>Posición</dt><dd>${esc(j.posicion)}</dd><dt>Edad</dt><dd>${j.edad} años</dd>
-      <dt>Estado</dt><dd>${j.disponible ? 'Disponible para pruebas' : 'No disponible'}</dd></dl>
+      <dt>Estado</dt><dd>${j.disponible ? 'Disponible para pruebas' : 'No disponible'}</dd>
+      <dt>Promesa</dt><dd>${j.promesa ? `${coma(j.promesa.puntaje)} (base ${coma(j.promesa.base)} + bono por edad ${coma(j.promesa.bono)})` : 'No aplica (mayor de 21)'}</dd></dl>
       <div class="acc"><button class="btn-borde" style="margin:0" onclick="$('modal').close()">Cerrar</button>
       <button class="btn-p" onclick="guardar(${id})">${j.guardado ? '★ Quitar de guardados' : '☆ Guardar jugador'}</button></div>`;
     $('modal').showModal();

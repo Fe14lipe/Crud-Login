@@ -1,6 +1,7 @@
 // CONTROLLER: CRUD de jugadores con validación en BACK-END
 const Jugador = require('../models/jugadores');
 const { cedulaValida } = require('./cedula');
+const { promesa } = require('./promesa');
 
 const POSICIONES = ['POR', 'DFC', 'LD', 'LI', 'MCD', 'MC', 'MCO', 'ED', 'EI', 'DC'];
 const entre = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
@@ -31,7 +32,8 @@ const manejarError = (res, e) => {
 
 const idValido = (req) => (/^\d+$/.test(req.params.id) ? Number(req.params.id) : null);
 
-exports.listar = async (req, res) => res.json(await Jugador.listar(req.session.user));
+// el puntaje de promesa lo calcula el servidor (no se guarda: cambia si cambian los atributos o la edad)
+exports.listar = async (req, res) => res.json((await Jugador.listar(req.session.user)).map((j) => ({ ...j, promesa: promesa(j) })));
 
 exports.equiposDeLiga = async (req, res) => {
   const id = idValido({ params: { id: req.params.ligaId } });

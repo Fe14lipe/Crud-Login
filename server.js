@@ -87,4 +87,9 @@ app.get('/', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'views
 app.get('/index.html', requireAuth, (req, res) => res.redirect('/'));
 app.use(express.static(path.join(__dirname, 'public'), { index: false })); // solo login.html es público
 
-app.listen(PORT, () => console.log(`Servidor en http://localhost:${PORT}`));
+// Las tablas del core se crean solas al arrancar (el script no borra nada y se puede repetir)
+require('./models/db')
+  .query(require('fs').readFileSync(path.join(__dirname, 'db', 'convocatorias.sql'), 'utf8'))
+  .catch((e) => console.error('No se pudieron preparar las convocatorias (¿faltan schema, liga y peloteros.sql?):', e.message));
+
+app.listen(PORT,() => console.log(`Servidor en http://localhost:${PORT}`));

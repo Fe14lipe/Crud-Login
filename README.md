@@ -27,7 +27,7 @@ Proyecto académico que aplica el patrón **MVC**, operaciones **CRUD** y **aute
 
 ## Estado del proyecto
 
-✅ **Funcional.** Login, protección de rutas y CRUD de streams con base de datos **PostgreSQL**.
+✅ **Funcional.** Login, administración de jugadores y streams, red social, algoritmo de joven promesa y convocatorias con match, sobre **PostgreSQL**.
 
 ## Funcionalidades
 
@@ -44,6 +44,7 @@ Proyecto académico que aplica el patrón **MVC**, operaciones **CRUD** y **aute
 - **Código de jugador autogenerado** (`IDENTITY` de PostgreSQL): no se escribe a mano. Nombre, posición, edad, valoraciones y equipo también se validan en el servidor.
 - **Dropdowns en cascada:** al elegir el **país** se cargan solo las **ligas** de ese país (no se escribe ninguna clave foránea a mano).
 - **Validación en Back-End de la URL del stream:** debe ser `https://` y única; título, estado y liga también se validan en el servidor antes de grabar. Las restricciones `UNIQUE`, `FOREIGN KEY` y `CHECK` de la BD son la última barrera.
+- **Algoritmo de joven promesa** ([`controllers/promesa.js`](controllers/promesa.js), comprobación: `node controllers/promesa.js`): solo jugadores de hasta 21 años. `puntaje = base + (22 - edad) × 1,5`, con máximo 99. La base es el promedio de ritmo, tiro y pase ponderado según la posición (por ejemplo, DC: 3, 5 y 2). Las "Jóvenes promesas" del inicio son las tres con mayor puntaje.
 - **Core: convocatorias con match de talento.** Un equipo publica qué busca (posición, rango de edad, pesos de ritmo, tiro y pase, cupos y fecha de cierre).
   - **Match** ([`controllers/match.js`](controllers/match.js), comprobación: `node controllers/match.js`): quedan fuera los no disponibles, fuera de edad, del mismo club o sin posición compatible. Puntaje = promedio ponderado × factor de posición (1 si es la misma, 0,8 si es afín).
   - **Proceso:** invitado → en prueba → fichado o descartado, sin saltar pasos. El fichaje cambia al jugador de equipo y descuenta el cupo en una sola transacción.
@@ -54,9 +55,9 @@ Proyecto académico que aplica el patrón **MVC**, operaciones **CRUD** y **aute
 
 | Componente | Archivo | Responsabilidad |
 |-----------|---------|-----------------|
-| **Model** | `models/db.js`, `models/streams.js` | Conexión y consultas SQL parametrizadas (PostgreSQL) |
+| **Model** | `models/` (jugadores, convocatorias, streams, liga, social) | Conexión y consultas SQL parametrizadas (PostgreSQL) |
 | **View** | `views/index.html` y `public/login.html` | Interfaz (HTML + CSS + JS) |
-| **Controller** | `controllers/streams.js`, `server.js` | Validación, lógica del CRUD, rutas y autenticación |
+| **Controller** | `controllers/`, `server.js` | Validación, lógica del CRUD, rutas y autenticación |
 
 La vista y el servidor se comunican con **JSON** mediante la **Fetch API**.
 
@@ -83,7 +84,7 @@ cd Crud-Login
 npm install
 ```
 
-2. Crear la base de datos en **pgAdmin 4**: clic derecho en *Databases → Create → Database* con el nombre `pomasqui_stream`; luego abrir *Query Tool*, cargar [`db/schema.sql`](db/schema.sql) y ejecutarlo (F5). Crea las tablas `paises`, `ligas`, `streams` y datos de ejemplo. Después ejecuta, en este orden, [`db/liga.sql`](db/liga.sql) y [`db/peloteros.sql`](db/peloteros.sql) (jugadores, publicaciones, me gusta, comentarios, equipos seguidos y guardados). Por último ejecuta [`db/convocatorias.sql`](db/convocatorias.sql) (core; no borra datos). `db/liga.sql` carga los equipos, la tabla de posiciones y los goleadores reales de la categoría MAXIMA de la [Liga Barrial de Pomasqui](https://pomasqui.sadcaftorneos.com/maxima/inicio).
+2. Crear la base de datos en **pgAdmin 4**: clic derecho en *Databases → Create → Database* con el nombre `pomasqui_stream`; luego abrir *Query Tool*, cargar [`db/schema.sql`](db/schema.sql) y ejecutarlo (F5). Crea las tablas `paises`, `ligas`, `streams` y datos de ejemplo. Después ejecuta, en este orden, [`db/liga.sql`](db/liga.sql) y [`db/peloteros.sql`](db/peloteros.sql) (jugadores, publicaciones, me gusta, comentarios, equipos seguidos y guardados). Las tablas del core ([`db/convocatorias.sql`](db/convocatorias.sql)) se crean solas al arrancar el servidor. `db/liga.sql` carga los equipos, la tabla de posiciones y los goleadores reales de la categoría MAXIMA de la [Liga Barrial de Pomasqui](https://pomasqui.sadcaftorneos.com/maxima/inicio).
 
 3. Crear el archivo de configuración a partir de la plantilla:
 
@@ -107,7 +108,7 @@ npm start
 
 1. Subir el repositorio a GitHub.
 2. En [Render](https://render.com): **New → PostgreSQL** (plan gratuito). Copiar la *External Database URL*.
-3. Cargar los datos desde pgAdmin: *Register → Server* con los datos de la base de Render (SSL en *require*) y ejecutar `db/schema.sql`, `db/liga.sql`, `db/peloteros.sql` y `db/convocatorias.sql` en ese orden.
+3. Cargar los datos desde pgAdmin: *Register → Server* con los datos de la base de Render (SSL en *require*) y ejecutar `db/schema.sql`, `db/liga.sql` y `db/peloteros.sql` en ese orden (las tablas del core se crean solas al arrancar).
 4. **New → Web Service**, conectar el repositorio y configurar:
    - Build Command: `npm install`
    - Start Command: `npm start`
@@ -120,7 +121,7 @@ npm start
 
 1. `POST /api/login` calcula el MD5 de la contraseña recibida y lo compara con el hash configurado. Si coincide, crea la sesión.
 2. `POST /api/logout` destruye la sesión.
-3. El middleware `requireAuth` protege la página `/` y todas las rutas `/api/streams`.
+3. El middleware `requireAuth` protege la página `/` y todas las rutas `/api/*` salvo el login y el logout.
 
 > MD5 se usa porque lo exige la actividad. En un proyecto real se recomienda `bcrypt`.
 
