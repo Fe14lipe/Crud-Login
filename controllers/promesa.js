@@ -20,7 +20,7 @@ function promesa(j) {
   return { puntaje: Math.min(99, redondear(base + bono)), base, bono };
 }
 
-module.exports = { promesa };
+module.exports = { promesa, PESOS };
 
 // Comprobación rápida: node controllers/promesa.js
 if (require.main === module) {

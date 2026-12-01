@@ -66,6 +66,7 @@ app.post('/api/jugadores', requireAuth, wrap(Jugadores.crear));
 app.put('/api/jugadores/:id', requireAuth, wrap(Jugadores.actualizar));
 app.delete('/api/jugadores/:id', requireAuth, wrap(Jugadores.eliminar));
 app.post('/api/jugadores/:id/guardar', requireAuth, wrap(Jugadores.guardar));
+app.get('/api/jugadores/:id/informe', requireAuth, wrap(require('./controllers/ojeador').informe));
 
 app.get('/api/paises', requireAuth, wrap(Streams.paises));
 app.get('/api/paises/:paisId/ligas', requireAuth, wrap(Streams.ligas)); // dropdown en cascada

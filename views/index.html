@@ -139,13 +139,24 @@
     .badge { padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #e6efe3; color: var(--verde2); }
     .badge.vivo { background: #fde6e6; color: var(--rojo); }
     .vacio { color: var(--suave); padding: 20px 0; }
-    dialog { border: 0; border-radius: 16px; padding: 22px; max-width: 340px; width: 92%; }
-    dialog::backdrop { background: rgba(10, 25, 18, .55); }
-    dialog .carta { margin: 10px auto 14px; max-width: 220px; }
-    dialog h3 { margin: 0 0 4px; }
-    dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0; font-size: 13px; }
-    dialog dt { color: var(--suave); } dialog dd { margin: 0; font-weight: 600; }
-    dialog .acc { display: flex; gap: 8px; justify-content: flex-end; }
+    /* Informe del ojeador (estilo videojuego de fútbol) */
+    dialog { border: 0; border-radius: 18px; padding: 24px; max-width: 720px; width: 94%; background: #0f2c22; color: #eef5f0; }
+    dialog::backdrop { background: rgba(5, 15, 10, .75); }
+    dialog h3 { margin: 0 0 4px; font-size: 22px; }
+    .ojeo { display: grid; grid-template-columns: 220px 1fr; gap: 22px; }
+    @media (max-width: 620px) { .ojeo { grid-template-columns: 1fr; } }
+    .ojeo .sub { color: #b7d1c3; font-size: 13px; }
+    .veredicto { display: inline-block; margin: 12px 0; padding: 6px 12px; border-radius: 8px; background: var(--oro); color: var(--verde); font-weight: 800; font-size: 13px; }
+    .barra { display: grid; grid-template-columns: 52px 1fr 30px; gap: 10px; align-items: center; font-size: 13px; margin: 6px 0; }
+    .barra i { height: 9px; border-radius: 9px; background: rgba(255,255,255,.14); overflow: hidden; }
+    .barra i span { display: block; height: 100%; background: var(--oro); animation: llenar .9s ease-out; }
+    @keyframes llenar { from { width: 0; } }
+    @media (prefers-reduced-motion: reduce) { .barra i span { animation: none; } }
+    .calculo { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.07); font-size: 13px; line-height: 1.6; }
+    .encaje { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 13px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.14); }
+    dialog .acc { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+    dialog .err { color: #ffb4b4; }
+    .btn-linea { padding: 8px 14px; border: 1px solid rgba(255,255,255,.35); background: none; color: #eef5f0; border-radius: 8px; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -257,6 +268,7 @@
       <h1>Tu talento merece otra cancha.</h1>
       <p>Conecta con jugadores, encuentra equipo y haz que tu juego hable por ti.</p>
       <button class="btn-oro" onclick="$('promesas').scrollIntoView({behavior:'smooth'})">Descubrir talento &nbsp;→</button>
+      <button class="btn-linea" style="margin-left:8px;padding:12px 18px" onclick="modoOjeador()">🔎 Modo ojeador</button>
       <div class="lema">El próximo crack<br>está en tu barrio.</div>
     </section>
 
@@ -489,16 +501,46 @@
     return false;
   }
 
-  // Perfil del jugador (no se muestra el código, que es dato sensible)
-  function perfil(id) {
-    const j = jugadores.find((x) => x.id === id);
-    $('modal').innerHTML = `${carta(j, false)}<h3>${esc(j.nombre)}</h3>
-      <dl><dt>Equipo</dt><dd>${esc(j.equipo)}</dd><dt>Posición</dt><dd>${esc(j.posicion)}</dd><dt>Edad</dt><dd>${j.edad} años</dd>
-      <dt>Estado</dt><dd>${j.disponible ? 'Disponible para pruebas' : 'No disponible'}</dd>
-      <dt>Promesa</dt><dd>${j.promesa ? `${coma(j.promesa.puntaje)} (base ${coma(j.promesa.base)} + bono por edad ${coma(j.promesa.bono)})` : 'No aplica (mayor de 21)'}</dd></dl>
-      <div class="acc"><button class="btn-borde" style="margin:0" onclick="$('modal').close()">Cerrar</button>
-      <button class="btn-p" onclick="guardar(${id})">${j.guardado ? '★ Quitar de guardados' : '☆ Guardar jugador'}</button></div>`;
-    $('modal').showModal();
+  // Perfil = informe del ojeador (el servidor arma el cálculo; no incluye la cédula)
+  async function perfil(id) {
+    const r = await api(`/api/jugadores/${id}/informe`);
+    const j = r.jugador, p = j.promesa, [wr, wt, wp] = r.pesos;
+    const barra = (n, v) => `<div class="barra">${n}<i><span style="width:${v}%"></span></i><b>${v}</b></div>`;
+    $('modal').innerHTML = `
+      <div class="ojeo">
+        <div>${carta(j, false)}</div>
+        <div>
+          <div class="sub">INFORME DEL OJEADOR</div>
+          <h3>${esc(j.nombre)}</h3>
+          <div class="sub">${esc(j.posicion)} · ${j.edad} años · ${esc(j.equipo)} · ${j.disponible ? 'Disponible' : 'No disponible'}</div>
+          <span class="veredicto">${esc(r.veredicto)}</span>
+          ${barra('Ritmo', j.ritmo)}${barra('Tiro', j.tiro)}${barra('Pase', j.pase)}
+          <div class="sub">Fuerte: <b>${r.fuerte}</b> · A mejorar: <b>${r.mejorar}</b></div>
+          <div class="calculo">${p ? `Base (${j.posicion}) = (${j.ritmo}×${wr} + ${j.tiro}×${wt} + ${j.pase}×${wp}) / 10 = <b>${coma(p.base)}</b><br>
+            Bono por edad = (22 − ${j.edad}) × 1,5 = <b>${coma(p.bono)}</b><br>
+            Promesa = <b>${coma(p.puntaje)}</b> · puesto ${r.puesto} de ${r.total}` : 'Mayor de 21 años: no entra en el ranking de promesas.'}</div>
+          <div class="sub">Convocatorias donde encaja</div>
+          ${r.encajes.map((c) => `<div class="encaje"><span>${esc(c.equipo)} busca ${esc(c.posicion)} · match <b>${coma(c.puntaje)}</b></span>
+            ${c.estado ? `<span class="veredicto" style="margin:0">${esc(c.estado.toUpperCase())}</span>` : `<button class="btn-p" onclick="invitarDesdeInforme(${c.id}, ${id})">Invitar a prueba</button>`}</div>`).join('') || '<div class="encaje">Ninguna convocatoria abierta busca este perfil.</div>'}
+          <p class="err" id="errO"></p>
+        </div>
+      </div>
+      <div class="acc">
+        <button class="btn-linea" onclick="$('modal').close()">Cerrar</button>
+        <button class="btn-linea" onclick="guardar(${id})">${j.guardado ? '★ Quitar de guardados' : '☆ Guardar jugador'}</button>
+        ${r.siguiente ? `<button class="btn-oro" onclick="perfil(${r.siguiente})">Siguiente promesa ▶</button>` : ''}
+      </div>`;
+    if (!$('modal').open) $('modal').showModal();
+  }
+  async function invitarDesdeInforme(convocatoria, jugador) {
+    await post(`/api/convocatorias/${convocatoria}/invitar`, { jugador_id: jugador }, $('errO'));
+    perfil(jugador);
+  }
+  // Modo ojeador: abre el informe de la mejor promesa; "Siguiente promesa" recorre el ranking
+  function modoOjeador() {
+    const mejor = jugadores.filter((j) => j.promesa)
+      .sort((a, b) => b.promesa.puntaje - a.promesa.puntaje || a.edad - b.edad || a.nombre.localeCompare(b.nombre))[0];
+    if (mejor) perfil(mejor.id);
   }
 
   // ============ administración ============
