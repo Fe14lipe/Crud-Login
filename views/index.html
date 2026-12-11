@@ -139,24 +139,51 @@
     .badge { padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #e6efe3; color: var(--verde2); }
     .badge.vivo { background: #fde6e6; color: var(--rojo); }
     .vacio { color: var(--suave); padding: 20px 0; }
-    /* Informe del ojeador (estilo videojuego de fútbol) */
-    dialog { border: 0; border-radius: 18px; padding: 24px; max-width: 720px; width: 94%; background: #0f2c22; color: #eef5f0; }
-    dialog::backdrop { background: rgba(5, 15, 10, .75); }
-    dialog h3 { margin: 0 0 4px; font-size: 22px; }
-    .ojeo { display: grid; grid-template-columns: 220px 1fr; gap: 22px; }
-    @media (max-width: 620px) { .ojeo { grid-template-columns: 1fr; } }
-    .ojeo .sub { color: #b7d1c3; font-size: 13px; }
-    .veredicto { display: inline-block; margin: 12px 0; padding: 6px 12px; border-radius: 8px; background: var(--oro); color: var(--verde); font-weight: 800; font-size: 13px; }
-    .barra { display: grid; grid-template-columns: 52px 1fr 30px; gap: 10px; align-items: center; font-size: 13px; margin: 6px 0; }
-    .barra i { height: 9px; border-radius: 9px; background: rgba(255,255,255,.14); overflow: hidden; }
-    .barra i span { display: block; height: 100%; background: var(--oro); animation: llenar .9s ease-out; }
+    /* Informe del ojeador (estilo modo carrera) */
+    dialog { border: 0; border-radius: 14px; padding: 0; max-width: 880px; width: 95%; background: #12141f; color: #f1f2f7; }
+    dialog::backdrop { background: rgba(5, 8, 14, .8); }
+    .fc-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 22px; background: linear-gradient(90deg, #123f2f, #12141f); font-weight: 800; letter-spacing: .06em; font-size: 13px; }
+    .fc-top b { color: var(--oro); }
+    .fc { display: grid; grid-template-columns: 1fr 250px; background: radial-gradient(circle at 85% 40%, #2c3350, #12141f 60%); }
+    @media (max-width: 700px) { .fc { grid-template-columns: 1fr; } .fc-figura { display: none; } }
+    .fc-ficha { margin: 16px; padding: 18px 20px; background: rgba(24, 27, 42, .94); border-radius: 10px; }
+    .fc-pot { display: flex; align-items: baseline; gap: 10px; }
+    .fc-pot strong { font-size: 44px; line-height: 1; color: #3ee08f; }
+    .fc-pot span { font-size: 12px; letter-spacing: .12em; color: #b9bdd0; }
+    .fc-med { font-size: 20px; font-weight: 700; color: var(--oro); margin-top: 4px; }
+    .fc-med small { font-size: 13px; color: #8f94ac; margin-left: 8px; }
+    .fc-nombre { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+    .fc-nombre div { font-size: 13px; color: #b9bdd0; text-transform: uppercase; }
+    .fc-nombre h3 { margin: 2px 0 0; font-size: 26px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+    .bandera { width: 22px; height: 14px; display: inline-block; background: linear-gradient(#ffd100 0 50%, #0072ce 50% 75%, #ef3340 75%); }
+    .escudo { width: 46px; height: 46px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: #fff; color: var(--verde); font-weight: 800; font-size: 12px; display: grid; place-items: center; }
+    .fc-datos { display: flex; gap: 22px; flex-wrap: wrap; font-size: 13px; padding: 8px 0 12px; border-bottom: 1px solid #343a55; }
+    .fc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 520px) { .fc-cols { grid-template-columns: 1fr; } }
+    .fc h4 { margin: 14px 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #dfe2f0; }
+    .fila-fc { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; color: #b9bdd0; }
+    .fila-fc b { color: #f1f2f7; text-align: right; }
+    .barra { display: grid; grid-template-columns: 50px 1fr 28px; gap: 10px; align-items: center; font-size: 13px; margin: 7px 0; color: #b9bdd0; }
+    .barra i { height: 6px; border-radius: 6px; background: #343a55; overflow: hidden; }
+    .barra i span { display: block; height: 100%; animation: llenar .9s ease-out; }
     @keyframes llenar { from { width: 0; } }
     @media (prefers-reduced-motion: reduce) { .barra i span { animation: none; } }
-    .calculo { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.07); font-size: 13px; line-height: 1.6; }
-    .encaje { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 13px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.14); }
-    dialog .acc { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
-    dialog .err { color: #ffb4b4; }
+    .calculo { margin-top: 12px; padding: 9px 12px; border-radius: 8px; background: #20243a; font-size: 12px; line-height: 1.6; color: #cdd1e3; }
+    .encaje { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 13px; padding: 8px 0; border-top: 1px solid #343a55; }
+    .fc-figura { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; }
+    .fc-figura svg { width: 210px; max-height: 420px; }
+    .veredicto { display: inline-block; padding: 5px 11px; border-radius: 6px; background: var(--oro); color: var(--verde); font-weight: 800; font-size: 12px; }
+    dialog .acc { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid #343a55; }
+    dialog .err { color: #ffb4b4; margin: 4px 0 0; }
     .btn-linea { padding: 8px 14px; border: 1px solid rgba(255,255,255,.35); background: none; color: #eef5f0; border-radius: 8px; font-size: 13px; }
+    /* Invitación que recibe el jugador */
+    .invitacion { text-align: center; padding: 34px 26px 10px; background: radial-gradient(circle at 50% 0, #24593f, #12141f 70%); animation: entrar .45s ease-out; }
+    @keyframes entrar { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+    @media (prefers-reduced-motion: reduce) { .invitacion { animation: none; } }
+    .invitacion .sobre { font-size: 44px; }
+    .invitacion h3 { margin: 8px 0; font-size: 26px; }
+    .invitacion p { margin: 6px auto; max-width: 440px; line-height: 1.55; color: #d5e6dc; }
+    .invitacion .escudo { margin: 14px auto; width: 66px; height: 66px; font-size: 16px; }
   </style>
 </head>
 <body>
@@ -376,7 +403,7 @@
 
   const vConv = () => {
     const d = detalle, c = d?.convocatoria;
-    const accionesDe = (p) => p.estado === 'invitado' ? `<button onclick="avanzar(${p.id},'prueba')">Pasar a prueba</button>`
+    const accionesDe = (p) => p.estado === 'invitado' ? `<button onclick="verInvitacion(${p.jugador_id},${c.id})">📩 Ver invitación</button> <button onclick="avanzar(${p.id},'prueba')">Pasar a prueba</button>`
       : p.estado === 'prueba' ? `<button onclick="avanzar(${p.id},'fichado')">Fichar</button> <button class="del" onclick="avanzar(${p.id},'descartado')">Descartar</button>` : '';
     return `
     <div class="sec"><h2>Convocatorias</h2></div>
@@ -433,7 +460,7 @@
     verConv(nueva.id);
   }
   function verConv(id) { convId = id; refrescar(); }
-  const invitar = async (c, j) => { await post(`/api/convocatorias/${c}/invitar`, { jugador_id: j }, $('errM')); refrescar(); };
+  const invitar = async (c, j) => { await post(`/api/convocatorias/${c}/invitar`, { jugador_id: j }, $('errM')); await refrescar(); verInvitacion(j, c); };
   const cerrarConv = async (id) => { if (confirm('¿Cerrar esta convocatoria?')) { await post(`/api/convocatorias/${id}/cerrar`, {}, $('errM')); refrescar(); } };
   async function avanzar(id, estado) {
     if (estado === 'fichado' && !confirm('¿Fichar al jugador? Cambiará de equipo.')) return;
@@ -501,40 +528,100 @@
     return false;
   }
 
+  // Figura de cuerpo entero (ilustración: no hay fotos de los jugadores)
+  const figura = (j) => {
+    const piel = PIEL[j.id % 4], pelo = PELO[j.id % 4];
+    return `<svg viewBox="0 0 200 420" role="img" aria-label="Ilustración de ${esc(j.nombre)}">
+      <ellipse cx="100" cy="408" rx="72" ry="9" fill="#000" opacity=".35"/>
+      <path d="M72 232l-4 78 6 82h20l4-84 2-40 2 40 4 84h20l6-82-4-78z" fill="${piel}"/>
+      <path d="M70 318h26l-2 74H76zM104 318h26l-6 74h-18z" fill="#f4f1e6"/>
+      <path d="M74 390h22v14c-12 4-30 3-32-3zM104 390h22l10 11c-2 6-20 7-32 3z" fill="#d9b45f"/>
+      <path d="M66 208h68l8 64h-34l-8-34-8 34H58z" fill="#0d2b21"/>
+      <path d="M42 98l-18 78 14 62h13l-3-60 16-52zM158 98l18 78-14 62h-13l3-60-16-52z" fill="${piel}"/>
+      <path d="M72 78l-32 18-12 52 25 8 11-28 2 88h68l2-88 11 28 25-8-12-52-32-18c-6 10-16 15-28 15s-22-5-28-15z" fill="#1d5a42"/>
+      <rect x="89" y="62" width="22" height="22" fill="${piel}"/>
+      <circle cx="100" cy="42" r="30" fill="${piel}"/>
+      <path d="M70 40c-2-26 14-36 31-36 20 0 32 12 29 38-8-12-16-17-30-16s-22 4-30 14z" fill="${pelo}"/>
+      <circle cx="89" cy="44" r="2.6" fill="#17100c"/><circle cx="111" cy="44" r="2.6" fill="#17100c"/><path d="M91 58q9 6 18 0" stroke="#6b3a28" stroke-width="2.4" fill="none"/>
+      <text x="100" y="152" text-anchor="middle" font-size="22" font-weight="800" fill="#d9b45f">${esc(sigla(j.equipo))}</text>
+    </svg>`;
+  };
+  const colorValor = (v) => (v >= 80 ? '#3ee08f' : v >= 70 ? '#ffd166' : '#ff9f68');
+  const abrirModal = (html) => { $('modal').innerHTML = html; if (!$('modal').open) $('modal').showModal(); };
+  const fechaCorta = (f) => f.split('-').reverse().join('/');
+
   // Perfil = informe del ojeador (el servidor arma el cálculo; no incluye la cédula)
   async function perfil(id) {
     const r = await api(`/api/jugadores/${id}/informe`);
     const j = r.jugador, p = j.promesa, [wr, wt, wp] = r.pesos;
-    const barra = (n, v) => `<div class="barra">${n}<i><span style="width:${v}%"></span></i><b>${v}</b></div>`;
-    $('modal').innerHTML = `
-      <div class="ojeo">
-        <div>${carta(j, false)}</div>
-        <div>
-          <div class="sub">INFORME DEL OJEADOR</div>
-          <h3>${esc(j.nombre)}</h3>
-          <div class="sub">${esc(j.posicion)} · ${j.edad} años · ${esc(j.equipo)} · ${j.disponible ? 'Disponible' : 'No disponible'}</div>
-          <span class="veredicto">${esc(r.veredicto)}</span>
-          ${barra('Ritmo', j.ritmo)}${barra('Tiro', j.tiro)}${barra('Pase', j.pase)}
-          <div class="sub">Fuerte: <b>${r.fuerte}</b> · A mejorar: <b>${r.mejorar}</b></div>
+    const [nombre, ...apellido] = j.nombre.split(' ');
+    const barra = (n, v) => `<div class="barra">${n}<i><span style="width:${v}%;background:${colorValor(v)}"></span></i><b style="color:${colorValor(v)}">${v}</b></div>`;
+    const dato = (n, v) => `<div class="fila-fc"><span>${n}</span><b>${v}</b></div>`;
+    const accion = (c) => !c.estado ? `<button class="btn-p" onclick="invitarDesdeInforme(${c.id}, ${id})">Invitar a prueba</button>`
+      : c.estado === 'invitado' ? `<button class="btn-oro" style="padding:8px 12px" onclick="verInvitacion(${id}, ${c.id})">📩 Ver invitación</button>`
+        : `<span class="veredicto">${esc(c.estado.toUpperCase())}</span>`;
+    abrirModal(`
+      <div class="fc-top"><span>◆ JOYAS PROMESAS · <b>MODO OJEADOR</b></span><span>PELOTEROS</span></div>
+      <div class="fc">
+        <div class="fc-ficha">
+          <div class="fc-pot"><strong>${coma(p ? p.puntaje : j.media)}</strong><span>${p ? 'PROMESA' : 'MEDIA'}</span></div>
+          <div class="fc-med">${j.media} <small>media · ${esc(j.posicion)}${r.afines.length ? ` · ${r.afines.join(' · ')}` : ''}</small></div>
+          <div class="fc-nombre">
+            <div>${esc(nombre)}<h3><span class="bandera" title="Ecuador"></span>${esc(apellido.join(' ') || nombre)}</h3></div>
+            <span class="escudo" title="${esc(j.equipo)}">${esc(j.sigla)}</span>
+          </div>
+          <div class="fc-datos"><span>Edad: <b>${j.edad}</b></span><span>Club: <b>${esc(j.equipo)}</b></span><span>${j.disponible ? 'Disponible' : 'No disponible'}</span></div>
+          <div class="fc-cols">
+            <div><h4>Resumen</h4>${barra('Ritmo', j.ritmo)}${barra('Tiros', j.tiro)}${barra('Pases', j.pase)}</div>
+            <div><h4>Informe</h4>${dato('Fuerte', r.fuerte)}${dato('A mejorar', r.mejorar)}${dato('Ranking', r.puesto ? `${r.puesto} de ${r.total}` : '—')}
+              <div style="margin-top:8px"><span class="veredicto">${esc(r.veredicto)}</span></div></div>
+          </div>
           <div class="calculo">${p ? `Base (${j.posicion}) = (${j.ritmo}×${wr} + ${j.tiro}×${wt} + ${j.pase}×${wp}) / 10 = <b>${coma(p.base)}</b><br>
-            Bono por edad = (22 − ${j.edad}) × 1,5 = <b>${coma(p.bono)}</b><br>
-            Promesa = <b>${coma(p.puntaje)}</b> · puesto ${r.puesto} de ${r.total}` : 'Mayor de 21 años: no entra en el ranking de promesas.'}</div>
-          <div class="sub">Convocatorias donde encaja</div>
-          ${r.encajes.map((c) => `<div class="encaje"><span>${esc(c.equipo)} busca ${esc(c.posicion)} · match <b>${coma(c.puntaje)}</b></span>
-            ${c.estado ? `<span class="veredicto" style="margin:0">${esc(c.estado.toUpperCase())}</span>` : `<button class="btn-p" onclick="invitarDesdeInforme(${c.id}, ${id})">Invitar a prueba</button>`}</div>`).join('') || '<div class="encaje">Ninguna convocatoria abierta busca este perfil.</div>'}
+            Promesa = ${coma(p.base)} + bono por edad (22 − ${j.edad}) × 1,5 = <b>${coma(p.puntaje)}</b>` : 'Mayor de 21 años: no entra en el ranking de promesas.'}</div>
+          <h4>Convocatorias</h4>
+          ${r.encajes.map((c) => `<div class="encaje"><span>${esc(c.equipo)} busca ${esc(c.posicion)} · match <b>${coma(c.puntaje)}</b></span>${accion(c)}</div>`).join('') || '<div class="encaje">Ninguna convocatoria abierta busca este perfil.</div>'}
           <p class="err" id="errO"></p>
         </div>
+        <div class="fc-figura">${figura(j)}</div>
       </div>
       <div class="acc">
         <button class="btn-linea" onclick="$('modal').close()">Cerrar</button>
         <button class="btn-linea" onclick="guardar(${id})">${j.guardado ? '★ Quitar de guardados' : '☆ Guardar jugador'}</button>
         ${r.siguiente ? `<button class="btn-oro" onclick="perfil(${r.siguiente})">Siguiente promesa ▶</button>` : ''}
-      </div>`;
-    if (!$('modal').open) $('modal').showModal();
+      </div>`);
   }
   async function invitarDesdeInforme(convocatoria, jugador) {
     await post(`/api/convocatorias/${convocatoria}/invitar`, { jugador_id: jugador }, $('errO'));
-    perfil(jugador);
+    verInvitacion(jugador, convocatoria);
+  }
+
+  // Lo que recibe el jugador. ponytail: se simula dentro de la sesión del admin; cuentas por jugador si hace falta
+  async function verInvitacion(jugadorId, convocatoriaId) {
+    const r = await api(`/api/jugadores/${jugadorId}/informe`);
+    const j = r.jugador, c = r.encajes.find((x) => x.id === convocatoriaId);
+    if (!c?.postulacion_id) return perfil(jugadorId);
+    const pendiente = c.estado === 'invitado';
+    abrirModal(`
+      <div class="fc-top"><span>◆ BANDEJA DE <b>${esc(j.nombre.toUpperCase())}</b></span><span>VISTA DEL JUGADOR</span></div>
+      <div class="invitacion">
+        <div class="sobre">${pendiente ? '📩' : c.estado === 'descartado' ? '🚫' : '✅'}</div>
+        <h3>${pendiente ? '¡Tienes una invitación!' : c.estado === 'descartado' ? 'Invitación cerrada' : '¡Invitación aceptada!'}</h3>
+        <span class="escudo">${esc(sigla(c.equipo))}</span>
+        <p><b>${esc(c.equipo)}</b> quiere verte jugar. Busca un <b>${esc(c.posicion)}</b> de ${c.edad_min} a ${c.edad_max} años y tu compatibilidad es <b>${coma(c.puntaje)}</b>.</p>
+        <p>${pendiente ? `Responde antes del ${fechaCorta(c.cierra)}.` : `Estado actual: <b>${esc(c.estado.toUpperCase())}</b>.`}</p>
+        <p class="err" id="errI"></p>
+      </div>
+      <div class="acc">
+        <button class="btn-linea" onclick="perfil(${jugadorId})">Volver al informe</button>
+        ${pendiente ? `<button class="btn-linea" onclick="responder(${c.postulacion_id}, ${jugadorId}, ${c.id}, false)">Rechazar</button>
+          <button class="btn-oro" onclick="responder(${c.postulacion_id}, ${jugadorId}, ${c.id}, true)">Aceptar prueba</button>`
+          : `<button class="btn-oro" onclick="$('modal').close()">Cerrar</button>`}
+      </div>`);
+  }
+  async function responder(postulacion, jugadorId, convocatoriaId, acepta) {
+    await post(`/api/postulaciones/${postulacion}/estado`,
+      acepta ? { estado: 'prueba', nota: 'El jugador aceptó la invitación' } : { estado: 'descartado', nota: 'El jugador rechazó la invitación' }, $('errI'));
+    verInvitacion(jugadorId, convocatoriaId);
   }
   // Modo ojeador: abre el informe de la mejor promesa; "Siguiente promesa" recorre el ranking
   function modoOjeador() {
@@ -601,6 +688,7 @@
   async function borrarS(id) { if (confirm('¿Eliminar este stream?')) { await api(`/api/streams/${id}`, { method: 'DELETE' }); refrescar(); } }
 
   // ============ eventos globales ============
+  $('modal').addEventListener('close', () => refrescar()); // al cerrar el informe la pantalla muestra los cambios
   buscar.addEventListener('input', () => { if (!['admin', 'conv'].includes(vista)) pintar(); }); // en formularios no, para no borrar lo que se está escribiendo
   $('misPub').addEventListener('click', () => { soloMias = true; vista = 'inicio'; refrescar(); });
   $('logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); location.href = '/login.html'; });

@@ -2,8 +2,8 @@
 const Convocatoria = require('../models/convocatorias');
 const { POSICIONES, evaluar, ranking } = require('./match');
 
-// Único camino permitido: invitado -> prueba -> fichado | descartado
-const PASOS = { invitado: ['prueba'], prueba: ['fichado', 'descartado'], fichado: [], descartado: [] };
+// Caminos permitidos: invitado -> prueba | descartado (el jugador rechaza); prueba -> fichado | descartado
+const PASOS = { invitado: ['prueba', 'descartado'], prueba: ['fichado', 'descartado'], fichado: [], descartado: [] };
 
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
 const idValido = (v) => (/^\d{1,9}$/.test(String(v)) ? Number(v) : null);

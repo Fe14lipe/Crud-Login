@@ -25,7 +25,7 @@ const ranking = (c, jugadores) => jugadores
   .filter((j) => j.puntaje !== undefined)
   .sort((a, b) => b.puntaje - a.puntaje || a.nombre.localeCompare(b.nombre));
 
-module.exports = { POSICIONES, evaluar, ranking };
+module.exports = { POSICIONES, AFINES, evaluar, ranking };
 
 // Comprobación rápida: node controllers/match.js
 if (require.main === module) {

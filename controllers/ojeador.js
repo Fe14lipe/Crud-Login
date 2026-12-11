@@ -2,7 +2,7 @@
 const Jugador = require('../models/jugadores');
 const Convocatoria = require('../models/convocatorias');
 const { promesa, PESOS } = require('./promesa');
-const { evaluar } = require('./match');
+const { evaluar, AFINES } = require('./match');
 
 const veredicto = (p) => (!p ? 'Jugador consolidado' : p.puntaje >= 88 ? 'Promesa de élite: invitar a prueba'
   : p.puntaje >= 80 ? 'Seguir de cerca' : 'En desarrollo');
@@ -24,7 +24,10 @@ exports.informe = async (req, res) => {
     const invitado = (await Convocatoria.postulaciones(c.id)).find((p) => p.jugador_id === id);
     const match = c.abierta && evaluar(c, j);
     if (invitado || match) {
-      encajes.push({ id: c.id, equipo: c.equipo, posicion: c.posicion, puntaje: invitado?.puntaje ?? match.puntaje, estado: invitado?.estado ?? null });
+      encajes.push({
+        id: c.id, equipo: c.equipo, posicion: c.posicion, cierra: c.cierra, edad_min: c.edad_min, edad_max: c.edad_max,
+        puntaje: invitado?.puntaje ?? match.puntaje, estado: invitado?.estado ?? null, postulacion_id: invitado?.id ?? null,
+      });
     }
   }
 
@@ -34,7 +37,7 @@ exports.informe = async (req, res) => {
   const { cedula, ...jugador } = j; // la cédula (dato sensible) no sale en el informe
   res.json({
     jugador: { ...jugador, promesa: p }, pesos: PESOS[j.posicion], puesto: puesto || null, total: ranking.length,
-    veredicto: veredicto(p), fuerte: orden[0][0], mejorar: orden[2][0], encajes,
+    veredicto: veredicto(p), fuerte: orden[0][0], mejorar: orden[2][0], encajes, afines: AFINES[j.posicion],
     siguiente: puesto ? ranking[puesto % ranking.length].id : ranking[0]?.id ?? null,
   });
 };

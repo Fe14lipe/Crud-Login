@@ -47,7 +47,8 @@ Proyecto académico que aplica el patrón **MVC**, operaciones **CRUD** y **aute
 - **Algoritmo de joven promesa** ([`controllers/promesa.js`](controllers/promesa.js), comprobación: `node controllers/promesa.js`): solo jugadores de hasta 21 años. `puntaje = base + (22 - edad) × 1,5`, con máximo 99. La base es el promedio de ritmo, tiro y pase ponderado según la posición (por ejemplo, DC: 3, 5 y 2). Las "Jóvenes promesas" del inicio son las tres con mayor puntaje.
 - **Core: convocatorias con match de talento.** Un equipo publica qué busca (posición, rango de edad, pesos de ritmo, tiro y pase, cupos y fecha de cierre).
   - **Match** ([`controllers/match.js`](controllers/match.js), comprobación: `node controllers/match.js`): quedan fuera los no disponibles, fuera de edad, del mismo club o sin posición compatible. Puntaje = promedio ponderado × factor de posición (1 si es la misma, 0,8 si es afín).
-  - **Proceso:** invitado → en prueba → fichado o descartado, sin saltar pasos. El fichaje cambia al jugador de equipo y descuenta el cupo en una sola transacción.
+  - **Proceso:** invitado → en prueba → fichado o descartado (un invitado también puede rechazar), sin saltar pasos. El fichaje cambia al jugador de equipo y descuenta el cupo en una sola transacción.
+- **Modo ojeador:** informe de cada jugador al estilo de un videojuego de fútbol (promesa, atributos, ranking y convocatorias donde encaja), con invitación a prueba. La **invitación** se muestra como la recibiría el jugador, con opciones de aceptar o rechazar (se simula dentro de la sesión del administrador; los jugadores no tienen cuenta propia).
 - **Contraseña encriptada** con hash MD5.
 - **Credenciales fuera del código:** se configuran en un archivo `.env` que no se sube a Git.
 
