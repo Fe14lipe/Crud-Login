@@ -25,7 +25,8 @@ test('un defensa destacado supera a delanteros con más goles; el método base n
   const r = evaluarTodos();
   const propuesto = rankingPropuesto(r).map((x) => x.id);
   const base = rankingBase(JUGADORES).map((x) => x.id);
-  assert.ok(propuesto.indexOf(13) < 3, 'Henry Salazar (DFC) en el top 3 del método propuesto');
+  assert.ok(propuesto.indexOf(13) < 5, 'Henry Salazar (DFC) en el top 5 del método propuesto');
+  assert.ok(propuesto.indexOf(13) < propuesto.indexOf(2), 'y por delante del máximo goleador (Joel Cevallos)');
   assert.ok(base.indexOf(13) > 5, 'con solo goles, el defensa queda lejos');
   assert.strictEqual(base[0], 2); // el base pone primero al máximo goleador
   assert.notStrictEqual(propuesto[0], base[0]);

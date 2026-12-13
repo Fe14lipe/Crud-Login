@@ -1,3 +1,8 @@
 node_modules/
 .impeccable/
 .env
+
+# Documentos de trabajo con datos de personas reales (fotos, nombres): no van al repositorio
+*.docx
+~$*
+datos-reales/

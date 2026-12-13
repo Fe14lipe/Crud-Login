@@ -37,7 +37,7 @@ El proyecto crece por etapas (plan completo, brechas y supuestos en [`docs/PLAN.
 |---|---|
 | **Etapa 1:** cuentas de jugador, ojeador y administrador; contraseñas con `scrypt`; autorización por rol y por propiedad; verificación de ojeadores; vínculo cuenta–jugador con revisión; auditoría; límite de intentos; defensa CSRF; migraciones. | Pantallas de registro e inicio de sesión por rol (la página de login actual sigue siendo la del administrador único). |
 | **Motor de talento** ([`docs/ALGORITMO.md`](docs/ALGORITMO.md)): rendimiento, índice de promesa, potencial con rango, confianza, muestras pequeñas, datos faltantes, método base vs propuesto. | Alimentarlo desde partidos guardados. |
-| Pruebas: `npm test` (22 pruebas, sin dependencias nuevas). | Temporadas, calendario, simulador, comparador, alertas, procesos de scouting completos, importación CSV. |
+| Pruebas: `npm test` (36 pruebas, sin dependencias nuevas). | Temporadas, calendario, simulador, comparador, alertas, procesos de scouting completos, importación CSV. |
 
 ```bash
 npm test                 # pruebas

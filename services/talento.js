@@ -70,6 +70,12 @@ function evaluar(jugadores, { fecha, config = CONFIG } = {}) {
     const mu = v.reduce((s, x) => s + x, 0) / (v.length || 1);
     const sd = Math.sqrt(v.reduce((s, x) => s + (x - mu) ** 2, 0) / (v.length || 1));
     estad[g] = { n: v.length, mu, sd, usable: v.length >= C.minGrupo && sd > 1e-9 };
+    // La regularidad también se compara dentro del grupo: si no, quienes casi siempre juegan por su puesto (p. ej. defensas)
+    // quedarían por encima solo por jugar mucho. Con minutos jugados / minutos del equipo.
+    const rv = filas.filter((f) => f.grupo === g && f.j.minutos_equipo > 0 && f.j.minutos != null).map((f) => f.j.minutos / f.j.minutos_equipo);
+    const rmu = rv.reduce((s, x) => s + x, 0) / (rv.length || 1);
+    const rsd = Math.sqrt(rv.reduce((s, x) => s + (x - rmu) ** 2, 0) / (rv.length || 1));
+    estad[g].reg = { n: rv.length, mu: rmu, sd: rsd, usable: rv.length >= C.minGrupo && rsd > 1e-9 };
   }
 
   return filas.map((f) => resultado(f, estad, C, fecha));
@@ -101,7 +107,10 @@ function resultado({ j, grupo, edad, ajuste, prod }, estad, C, fecha) {
     }
     out.comparacion = { grupo, jugadores_comparados: est.n };
   }
-  if (j.minutos_equipo > 0 && j.minutos != null) valores.regularidad = acotar((100 * j.minutos) / j.minutos_equipo, 0, 100);
+  if (j.minutos_equipo > 0 && j.minutos != null) {
+    const frac = j.minutos / j.minutos_equipo, rg = est.reg;
+    valores.regularidad = rg.usable ? acotar(C.z.centro + (C.z.escala * (frac - rg.mu)) / rg.sd, 0, 100) : acotar(100 * frac, 0, 100);
+  }
   const at = j.atributos || {};
   const [wr, wt, wp] = PESOS_ATRIBUTOS[j.posicion];
   const aportes = [['ritmo', wr], ['tiro', wt], ['pase', wp]].filter(([k]) => at[k] != null);

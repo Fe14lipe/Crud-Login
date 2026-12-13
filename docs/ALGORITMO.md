@@ -32,7 +32,7 @@ Datos de entrada, por temporada: minutos, titularidades, goles, asistencias, ama
 | Componente | Cálculo |
 |---|---|
 | **Producción** | `m_g × goles_ajustados/90 + m_a × asistencias_ajustadas/90`, normalizado dentro del grupo: `50 + 15 × z`, acotado a 0–100 |
-| **Regularidad** | `100 × minutos / minutos del equipo` (máx. 100) |
+| **Regularidad** | `minutos / minutos del equipo`, normalizado dentro del grupo igual que la producción (`50 + 15 × z`). Si no se normalizara, quienes casi siempre juegan por su puesto (como los defensas) quedarían arriba solo por jugar mucho: lo detectamos al simular una temporada y se corrigió |
 | **Atributos** | promedio de ritmo, tiro y pase ponderado según la posición (DC: 3/5/2; MC: 2/3/5; DFC: 5/1/4…) |
 | **Disciplina** | `100 − 20 × amarillas/90 − 60 × rojas/90`, mínimo 0 |
 
@@ -90,16 +90,16 @@ nivel     = baja (< 0,4) · media (< 0,7) · alta
 | Componente | Valor | Peso | Aporte |
 |---|---|---|---|
 | Producción (z ≈ +0,57 en su grupo → 50 + 15 × 0,57) | 58,5 | 0,40 | 23,4 |
-| Regularidad (1350/1800) | 75,0 | 0,15 | 11,3 |
+| Regularidad (1350/1800 = 75 % de los minutos; normalizada en su grupo) | 59,3 | 0,15 | 8,9 |
 | Atributos ((82×3 + 85×5 + 70×2)/10) | 81,1 | 0,40 | 32,4 |
 | Disciplina (100 − 20 × 0,13) | 97,3 | 0,05 | 4,9 |
-| **Rendimiento** | | | **72,0** |
+| **Rendimiento** | | | **69,6** |
 
-- Bono de juventud: 10 × (21 − 15)/7 = **8,6** → **índice de promesa 80,5**.
-- Potencial: margen 1,2 × 8 = 9,6 → central **81,6**; semiancho 2 + 2 + 0,25 = 4,3 → rango **77,3–85,8**.
+- Bono de juventud: 10 × (21 − 15)/7 = **8,6** → **índice de promesa 78,2**.
+- Potencial: margen 1,2 × 8 = 9,6 → central **79,2**; semiancho 2 + 2 + 0,25 = 4,3 → rango **75,0–83,5**.
 - Confianza: 0,5 + 0,3 + 0,15 = **0,95 (alta)**.
 
-> Edison Guamán, 15 años. Índice de promesa: 80,5/100. Potencial estimado por el modelo: 77–86/99. Confianza: alta. Destaca por sus atributos evaluados respecto a su posición.
+> Edison Guamán, 15 años. Índice de promesa: 78,2/100. Potencial estimado por el modelo: 75–84/99. Confianza: alta. Destaca por sus atributos evaluados respecto a su posición.
 
 ## Método base vs método propuesto
 
@@ -107,17 +107,17 @@ Con los 20 jugadores ficticios de prueba:
 
 | Puesto | Método base (solo goles) | Método propuesto (índice de promesa, consolidados) |
 |---|---|---|
-| 1 | Joel Cevallos (16 goles) | **Henry Salazar** (DFC) 83,8 |
-| 2 | Edison Guamán (14) | Pedro Lema (LD) 80,9 |
-| 3 | Dylan Castro (12) | Edison Guamán (DC) 80,5 |
-| 4 | Bryan Tapia (8) | Anthony Mora (MCO) 80,2 |
-| 5 | Anthony Mora (7) | Nicolás Paz (MC) 80,1 |
+| 1 | Joel Cevallos (16 goles) | Edison Guamán (DC) 78,2 |
+| 2 | Edison Guamán (14) | Anthony Mora (MCO) 75,8 |
+| 3 | Dylan Castro (12) | Nicolás Paz (MC) 75,5 |
+| 4 | Bryan Tapia (8) | **Henry Salazar** (DFC) 75,5 |
+| 5 | Anthony Mora (7) | Pedro Lema (LD) 72,9 |
 
-- El método base ignora posición, edad y minutos: **no ve** a los defensas (Henry Salazar queda lejos del top 5) y mezcla a jóvenes con mayores de 21 (Dylan Castro, 23 años, no puede ser “promesa”).
+- El método base ignora posición, edad y minutos: **no ve** a los defensas (Henry Salazar y Pedro Lema, que están en el top 5 propuesto, quedan lejos del top 5 por goles) y mezcla a jóvenes con mayores de 21 (Dylan Castro, 23 años, no puede ser “promesa”). Joel Cevallos, líder en goles, tiene 21 años y baja al 6.º puesto propuesto.
 - **Kevin Loor** (2 goles en 40 minutos = 4,5 goles/90) queda *provisional*: no entra al ranking consolidado.
 - **15 vs 21 años** con el mismo rendimiento: el de 15 suma solo el bono (8,6 puntos), no lo reemplaza.
 
-**Sensibilidad.** Se multiplicó por 0,8 y por 1,2 el peso de la producción y el de los atributos. Henry Salazar se mantiene primero en los cuatro casos y los **mismos cinco jugadores** siguen en el top 5; solo cambia el orden entre los puestos 2 a 5.
+**Sensibilidad.** Se multiplicó por 0,8 y por 1,2 el peso de la producción, el de los atributos y el de la regularidad (seis variaciones). Edison Guamán se mantiene primero y los **mismos cinco jugadores** siguen en el top 5 en todos los casos; solo cambia el orden entre los puestos 2 a 4.
 
 > Estos experimentos son **sintéticos**: muestran el comportamiento del modelo bajo los supuestos de los datos ficticios. No demuestran que detecte talento real.
 

@@ -68,8 +68,8 @@ Resumen: `índice = mín(100, rendimiento + bono_juventud)`, donde el rendimient
 | 0 | Revisión, brechas, arquitectura y fórmula | ✅ |
 | 1 | Migraciones, cuentas con roles, autenticación, autorización por rol y propiedad, verificación de ojeadores, vínculo cuenta–jugador, auditoría base, límite de intentos, CSRF por origen | ✅ servidor y pruebas · ⏳ interfaz |
 | 2 | Modelo de competición (clubes, temporadas, inscripciones, historial de pertenencia, partidos, participaciones, eventos, lesiones, sanciones), plantilla CSV y diagrama ER | ⏳ |
-| 3 | Calendario todos contra todos y simulador reproducible (Poisson, semilla), idempotente y consistente | ⏳ |
-| 4 | Evaluación desde partidos guardados, ejecuciones versionadas, comparador de 2 a 4 jugadores, método base vs propuesto en la interfaz | 🔶 motor listo |
+| 3 | Calendario todos contra todos y simulador reproducible (Poisson, semilla), idempotente y consistente, con evolución de jugadores ([SIMULADOR.md](SIMULADOR.md)) | ✅ motor puro y probado (en memoria) · ⏳ guardarlo en PostgreSQL |
+| 4 | Evaluación desde partidos guardados, ejecuciones versionadas, comparador de 2 a 4 jugadores, método base vs propuesto en la interfaz | 🔶 motor listo y alimentado por el simulador (historial por jornada) |
 | 5 | Alertas sin duplicados con criterios por ojeador | ⏳ |
 | 6 | Invitaciones a la cuenta real del jugador y procesos con transiciones, permisos e historial | ⏳ |
 | 7 | Interfaz por rol, accesibilidad, estados de carga/vacío/error | ⏳ |
@@ -77,7 +77,29 @@ Resumen: `índice = mín(100, rendimiento + bono_juventud)`, donde el rendimient
 
 Recorrido prioritario: autenticación y roles → perfiles y equipos → temporada y simulación → algoritmo → comparación → alertas → invitaciones.
 
-## 7. Qué se probó en esta etapa
+## 7. Ampliación: experiencia de scouting durante la temporada
 
-- `npm test`: **22 pruebas** (edad, cédula, talento, seguridad), todas pasando.
+Alcance añadido: entrada pública con dos opciones (futbolista y ojeador), acceso de administrador en una ruta aparte, vinculación segura del futbolista, verificación manual del ojeador, observación progresiva y alertas explicadas. Escenario académico con la **“Liga Barrial de Pumas”** (nombre configurable en [`config/liga.js`](../config/liga.js), sin equipararla a ninguna liga real).
+
+| # | Criterio de entrega | Estado |
+|---|---|---|
+| 1 | Entrada pública con futbolista y ojeador | ⏳ interfaz |
+| 2 | Administrador por una ruta separada (`/admin/login`) | ⏳ interfaz · ✅ el rol admin no se puede registrar públicamente |
+| 3 | Un ojeador no verificado no usa funciones protegidas | 🔶 estado verificado/no verificado ya existe; faltan los estados *pendiente, rechazado y suspendido* completos y aplicarlos a cada función |
+| 4 | Conocer una cédula no basta para apropiarse de un perfil | 🔶 el vínculo exige aprobación del administrador; falta la entrada por cédula con invitación de un solo uso y sin revelar si existe |
+| 5 | Temporada por jornadas o completa | ✅ motor (en memoria) · ⏳ API, base de datos e interfaz |
+| 6 | Jugadores ficticios con evolución acotada | ✅ probado |
+| 7 | Un ojeador descubre un jugador a partir de actuaciones | ⏳ falta el seguimiento por ojeador |
+| 8 | Informes con evidencia creciente (descubierto, en seguimiento, observación parcial, informe completo) | ⏳ |
+| 9 | Alertas que explican por qué (a observar, promesa destacada, en progresión) | ⏳ falta la dimensión temporal del algoritmo (ventanas, persistencia); el `historial` por jornada ya existe |
+| 10 | Comparar jugadores y momentos de la temporada | ⏳ (el historial permite comparar momentos) |
+| 11 | El jugador recibe y responde invitaciones desde su cuenta | ⏳ hoy se simula desde la sesión del administrador |
+| 12 | Ningún endpoint revela atributos ocultos | ✅ en el motor: la vista observable no incluye `interno` ni el potencial latente (probado); ⏳ al construir la API |
+| 13 | Reproducible con la misma semilla y configuración | ✅ probado |
+
+Atributos, media por posición, evolución y simulación: [SIMULADOR.md](SIMULADOR.md). Los tres casos de demostración (promesa que pierde regularidad, mejora sostenida, pocos minutos con cifras llamativas) se construirán como **escenarios preparados y etiquetados**, no como resultados espontáneos.
+
+## 8. Qué se probó
+
+- `npm test`: **36 pruebas** (edad, cédula, talento, seguridad, calendario y simulador), todas pasando. Además, 120 temporadas simuladas (5120 partidos) sin ninguna inconsistencia.
 - Recorrido por la API contra una base temporal: registro, login (también con mayúsculas en el correo), roles (401/403), verificación de ojeadores, vínculo cuenta–jugador, propiedad al cambiar el id en la URL (404), bloqueo tras 5 intentos fallidos (429), rechazo de POST desde otro origen (403) y auditoría sin contraseñas: **46 comprobaciones, 0 fallas**. Es una ejecución manual, aún no automatizada como prueba de integración (Etapa 8).
