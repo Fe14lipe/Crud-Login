@@ -49,6 +49,7 @@ app.post('/api/logout', (req, res) => req.session.destroy(() => res.json({ ok: t
 // Cuentas con roles (jugador / ojeador / admin): ver routes/cuentas.js y middleware/
 app.use('/api', require('./middleware/origen').verificarOrigen);
 app.use('/api', require('./routes/cuentas'));
+app.use('/api', require('./routes/ojeadores'));
 
 // CRUD protegido (Express 4 no captura errores async: wrap -> 500 en vez de caer el servidor)
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => { console.error(e); res.status(500).json({ error: 'Error del servidor' }); });
@@ -88,6 +89,8 @@ app.post('/api/convocatorias/:id/invitar', requireAuth, wrap(Convocatorias.invit
 app.post('/api/postulaciones/:id/estado', requireAuth, wrap(Convocatorias.avanzar));
 
 // VIEWS
+app.get('/ojeador', (req, res) => (req.session.uid && req.session.rol === 'ojeador'
+  ? res.sendFile(path.join(__dirname, 'views', 'ojeador.html')) : res.redirect('/login.html')));
 app.get('/', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'views', 'index.html')));
 app.get('/index.html', requireAuth, (req, res) => res.redirect('/'));
 app.use(express.static(path.join(__dirname, 'public'), { index: false })); // solo login.html es público

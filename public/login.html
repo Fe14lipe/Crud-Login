@@ -16,7 +16,7 @@
 <body>
   <form id="login">
     <h2>⚽ Peloteros</h2>
-    <input id="username" placeholder="Usuario" required>
+    <input id="username" placeholder="Usuario o correo" required>
     <input id="password" type="password" placeholder="Contraseña" required>
     <button>Ingresar</button>
     <div id="error"></div>
@@ -24,13 +24,18 @@
   <script>
     document.getElementById('login').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await fetch('/api/login', {
+      // Con correo: cuentas con roles (ojeador, jugador, admin). Sin @: el usuario administrador de siempre (.env).
+      const conCuenta = username.value.includes('@');
+      const res = await fetch(conCuenta ? '/api/auth/login' : '/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.value, password: password.value }),
+        body: JSON.stringify(conCuenta ? { email: username.value, password: password.value } : { username: username.value, password: password.value }),
       });
-      if (res.ok) location.href = '/';
-      else document.getElementById('error').textContent = (await res.json()).error;
+      const datos = await res.json();
+      if (!res.ok) { document.getElementById('error').textContent = datos.error; return; }
+      if (!conCuenta || datos.rol === 'admin') location.href = '/';
+      else if (datos.rol === 'ojeador') location.href = '/ojeador';
+      else document.getElementById('error').textContent = 'El panel del futbolista llegará en la siguiente etapa.';
     });
   </script>
 </body>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel del ojeador · Peloteros</title>
+  <style>
+    :root { --verde: #123f2f; --verde2: #1d5a42; --oro: #d9b45f; --crema: #f2f5ee; --borde: #e0e6dc; --texto: #1f3a2e; --suave: #4a5e52; --rojo: #c0282d; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--crema); color: var(--texto); margin: 0; font-size: 14px; }
+    header { background: #fff; border-bottom: 1px solid var(--borde); }
+    .in { max-width: 1000px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .logo { font-size: 26px; font-weight: 800; color: var(--verde); letter-spacing: -1px; }
+    .logo b { color: #a07a1c; }
+    .demo { background: var(--oro); color: var(--verde); padding: 5px 11px; border-radius: 6px; font-weight: 800; font-size: 12px; }
+    .espacio { margin-left: auto; }
+    main { max-width: 1000px; margin: 0 auto; padding: 22px 24px 60px; display: grid; gap: 18px; }
+    .box { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 18px; }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 20px; }
+    .datos div span { display: block; color: var(--suave); font-size: 12px; }
+    .nota { color: var(--suave); font-size: 12px; margin: 10px 0 0; }
+    .aviso { background: #fff4d6; border: 1px solid #ecd28a; border-radius: 10px; padding: 12px 14px; }
+    .estado { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e6efe3; color: var(--verde2); }
+    .estado.pendiente { background: #fff4d6; color: #7a5a00; }
+    form.fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    label.chk { display: flex; gap: 6px; align-items: center; }
+    input, select { padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background: #fff; }
+    input[type=number] { width: 90px; }
+    button { font: inherit; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--verde2); color: #fff; }
+    button.linea { background: none; border: 1px solid var(--borde); color: var(--texto); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); }
+    th { color: var(--suave); font-size: 12px; font-weight: 600; }
+    .err { color: var(--rojo); min-height: 18px; margin: 6px 0 0; }
+    .ok { color: var(--verde2); }
+    .sin { color: var(--suave); font-style: italic; }
+    @media (max-width: 640px) { th:nth-child(4), td:nth-child(4) { display: none; } }
+  </style>
+</head>
+<body>
+<header><div class="in">
+  <span class="logo">Peloteros<b>.</b></span>
+  <span class="demo" id="etiqueta" hidden>Ojeador ficticio — cuenta de demostración</span>
+  <span class="espacio"></span>
+  <span id="quien"></span>
+  <button class="linea" id="salir">Cerrar sesión</button>
+</div></header>
+
+<main>
+  <section class="box" id="perfil"><h2>Mi perfil</h2><p class="nota">Cargando…</p></section>
+
+  <section class="box">
+    <h2>Preferencias de búsqueda</h2>
+    <form class="fila" id="fPref">
+      <span>Busco:</span>
+      <label class="chk"><input type="checkbox" name="pos" value="POR"> Arqueros</label>
+      <label class="chk"><input type="checkbox" name="pos" value="DEF"> Defensas</label>
+      <label class="chk"><input type="checkbox" name="pos" value="MED"> Mediocampistas</label>
+      <label class="chk"><input type="checkbox" name="pos" value="DEL"> Delanteros</label>
+      <label class="chk">Edad <input type="number" id="pMin" min="14" max="60" required> a <input type="number" id="pMax" min="14" max="60" required></label>
+      <label class="chk">Zona <input id="pZona" maxlength="80" required></label>
+      <button>Guardar</button>
+    </form>
+    <p class="err" id="errPref"></p>
+  </section>
+
+  <section class="box" id="bBuscar">
+    <h2>Buscar jugadores</h2>
+    <form class="fila" id="fBuscar">
+      <input id="q" placeholder="Nombre" maxlength="60">
+      <select id="equipo"><option value="">Todos los equipos</option></select>
+      <select id="grupo"><option value="">Todas las posiciones</option><option value="POR">Arqueros</option><option value="DEF">Defensas</option><option value="MED">Mediocampistas</option><option value="DEL">Delanteros</option></select>
+      <button>Buscar</button>
+    </form>
+    <p class="err" id="errBuscar"></p>
+    <div id="resultados"></div>
+  </section>
+
+  <section class="box">
+    <h2>Mi seguimiento</h2>
+    <div id="seguimiento"><p class="nota">Cargando…</p></div>
+    <p class="nota">“Sin evaluar” significa que faltan datos (edad, atributos o estadísticas); no se muestran como cero. Las invitaciones y las alertas llegan en la siguiente etapa.</p>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const POS = { POR: 'Arquero', DEF: 'Defensa', MED: 'Mediocampista', DEL: 'Delantero', DFC: 'Defensa', LD: 'Defensa', LI: 'Defensa', MCD: 'Mediocampista', MC: 'Mediocampista', MCO: 'Mediocampista', ED: 'Delantero', EI: 'Delantero', DC: 'Delantero' };
+  const J = { 'Content-Type': 'application/json' };
+
+  async function api(url, opts, errEl) {
+    const res = await fetch(url, opts);
+    if (res.status === 401) { location.href = '/login.html'; throw new Error('401'); }
+    const data = await res.json();
+    if (!res.ok) { if (errEl) errEl.textContent = data.error; throw new Error(data.error); }
+    if (errEl) errEl.textContent = '';
+    return data;
+  }
+
+  let verificado = false;
+
+  async function cargarPerfil() {
+    const p = await api('/api/ojeador/perfil');
+    verificado = p.verificacion === 'verificado';
+    $('etiqueta').hidden = !p.es_demo;
+    $('quien').textContent = p.nombre;
+    const estados = { sin_verificar: 'Pendiente de revisión', verificado: 'Verificado', rechazado: 'Rechazado', suspendido: 'Suspendido' };
+    $('perfil').innerHTML = `<h2>Mi perfil</h2>
+      <div class="datos">
+        <div><span>Nombre</span>${esc(p.nombre)}</div>
+        <div><span>Correo</span>${esc(p.email)}</div>
+        <div><span>Club asignado${p.es_demo ? ' (simulación)' : ' (declarado)'}</span>${esc(p.club_catalogo || p.club || 'sin información')}</div>
+        <div><span>Cargo</span>${esc(p.cargo || 'sin información')}</div>
+        <div><span>Edad</span>${p.edad ?? 'sin información'}</div>
+        <div><span>Experiencia</span>${p.experiencia_anios != null ? `${p.experiencia_anios} años` : 'sin información'}</div>
+        <div><span>Estado</span><span class="estado ${verificado ? '' : 'pendiente'}" style="display:inline-block;color:inherit">${estados[p.verificacion] || p.verificacion}</span></div>
+        <div><span>Acreditación (declarada)</span>${esc(p.acreditacion || 'sin información')}</div>
+      </div>
+      ${p.descripcion ? `<p class="nota">${esc(p.descripcion)}</p>` : ''}
+      ${p.aviso_verificacion ? `<p class="nota">${esc(p.aviso_verificacion)}.</p>` : ''}
+      ${p.aviso_acreditacion ? `<p class="nota">${esc(p.aviso_acreditacion)}.</p>` : ''}
+      ${verificado ? '' : '<div class="aviso" style="margin-top:12px">Tu cuenta aún no está verificada: la búsqueda, el seguimiento y las invitaciones se habilitan cuando un administrador la apruebe.</div>'}`;
+    document.querySelectorAll('input[name=pos]').forEach((c) => { c.checked = (p.posiciones || []).includes(c.value); });
+    $('pMin').value = p.interes_edad_min ?? ''; $('pMax').value = p.interes_edad_max ?? ''; $('pZona').value = p.zona ?? '';
+    $('bBuscar').hidden = !verificado;
+  }
+
+  const fila = (j, conNivel) => `<tr>
+    <td>${esc(j.nombre)}${j.revisar_nombre ? ' <span title="La lectura del nombre es dudosa: revisar">⚠</span>' : ''}</td>
+    <td>${esc(j.equipo)}</td><td>${esc(POS[j.posicion] || j.posicion)}</td>
+    <td>${j.evaluado ? `Promesa ${j.promesa.toFixed(1).replace('.', ',')}` : '<span class="sin">Sin evaluar</span>'}</td>
+    <td>${conNivel ? esc(j.nivel.replace(/_/g, ' ')) : ''}<button class="${j.siguiendo ? 'linea' : ''}" data-id="${j.id}" data-sigue="${j.siguiendo ? 1 : 0}" style="margin-left:6px">${j.siguiendo ? 'Dejar de seguir' : 'Seguir'}</button></td></tr>`;
+  const tabla = (filas, conNivel) => `<table><thead><tr><th>Jugador</th><th>Equipo</th><th>Posición</th><th>Evaluación</th><th></th></tr></thead><tbody>${filas.map((j) => fila(j, conNivel)).join('')}</tbody></table>`;
+
+  async function buscar(e) {
+    e?.preventDefault();
+    const qs = new URLSearchParams({ q: $('q').value, equipo_id: $('equipo').value, grupo: $('grupo').value });
+    [...qs.keys()].forEach((k) => !qs.get(k) && qs.delete(k));
+    try {
+      const r = await api(`/api/ojeador/jugadores?${qs}`, undefined, $('errBuscar'));
+      $('resultados').innerHTML = r.jugadores.length ? `<p class="nota">${r.total} jugadores${r.total > r.por_pagina ? ` (se muestran los primeros ${r.por_pagina}; afina la búsqueda)` : ''}</p>${tabla(r.jugadores)}` : '<p class="nota">Sin resultados.</p>';
+    } catch { $('resultados').innerHTML = ''; }
+  }
+
+  async function cargarSeguimiento() {
+    if (!verificado) { $('seguimiento').innerHTML = '<p class="nota">Disponible cuando tu cuenta esté verificada.</p>'; return; }
+    const s = await api('/api/ojeador/seguimiento');
+    $('seguimiento').innerHTML = s.length ? tabla(s, true) : '<p class="nota">Aún no sigues a ningún jugador. Búscalos arriba y pulsa «Seguir».</p>';
+  }
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-id]');
+    if (!b) return;
+    await api(`/api/ojeador/seguimiento/${b.dataset.id}`, { method: b.dataset.sigue === '1' ? 'DELETE' : 'POST', headers: J, body: '{}' });
+    await Promise.all([buscar(), cargarSeguimiento()]);
+  });
+
+  $('fBuscar').addEventListener('submit', buscar);
+  $('fPref').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const posiciones = [...document.querySelectorAll('input[name=pos]:checked')].map((c) => c.value);
+    try { await api('/api/ojeador/preferencias', { method: 'PUT', headers: J, body: JSON.stringify({ posiciones, edadMin: $('pMin').value, edadMax: $('pMax').value, zona: $('pZona').value }) }, $('errPref')); $('errPref').innerHTML = '<span class="ok">Preferencias guardadas</span>'; }
+    catch { /* el error ya se muestra */ }
+  });
+  $('salir').addEventListener('click', async () => { await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/login.html'; });
+
+  (async () => {
+    await cargarPerfil();
+    if (verificado) {
+      const eq = await api('/api/ojeador/equipos');
+      $('equipo').innerHTML += eq.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
+      await buscar();
+    }
+    await cargarSeguimiento();
+  })();
+</script>
+</body>
+</html>
