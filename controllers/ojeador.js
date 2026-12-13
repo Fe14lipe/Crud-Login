@@ -4,7 +4,8 @@ const Convocatoria = require('../models/convocatorias');
 const { promesa, PESOS } = require('./promesa');
 const { evaluar, AFINES } = require('./match');
 
-const veredicto = (p) => (!p ? 'Jugador consolidado' : p.puntaje >= 88 ? 'Promesa de élite: invitar a prueba'
+const tieneDatos = (j) => j.edad != null && [j.ritmo, j.tiro, j.pase].every((v) => v != null);
+const veredicto = (p, j) => (!tieneDatos(j) ? 'Sin evaluar: faltan datos' : !p ? 'Jugador consolidado' : p.puntaje >= 88 ? 'Promesa de élite: invitar a prueba'
   : p.puntaje >= 80 ? 'Seguir de cerca' : 'En desarrollo');
 
 exports.informe = async (req, res) => {
@@ -31,13 +32,12 @@ exports.informe = async (req, res) => {
     }
   }
 
-  const atributos = [['Ritmo', j.ritmo], ['Tiro', j.tiro], ['Pase', j.pase]];
-  const orden = [...atributos].sort((a, b) => b[1] - a[1]);
+  const orden = [['Ritmo', j.ritmo], ['Tiro', j.tiro], ['Pase', j.pase]].filter(([, v]) => v != null).sort((a, b) => b[1] - a[1]);
   const p = promesa(j);
   const { cedula, ...jugador } = j; // la cédula (dato sensible) no sale en el informe
   res.json({
-    jugador: { ...jugador, promesa: p }, pesos: PESOS[j.posicion], puesto: puesto || null, total: ranking.length,
-    veredicto: veredicto(p), fuerte: orden[0][0], mejorar: orden[2][0], encajes, afines: AFINES[j.posicion],
+    jugador: { ...jugador, promesa: p }, pesos: PESOS[j.posicion] ?? null, puesto: puesto || null, total: ranking.length,
+    veredicto: veredicto(p, j), fuerte: orden[0]?.[0] ?? null, mejorar: orden.length > 1 ? orden.at(-1)[0] : null, encajes, afines: AFINES[j.posicion] ?? [],
     siguiente: puesto ? ranking[puesto % ranking.length].id : ranking[0]?.id ?? null,
   });
 };

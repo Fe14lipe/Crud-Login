@@ -13,7 +13,8 @@ const redondear = (n) => Math.round(n * 10 + 1e-9) / 10;
 
 // Devuelve { puntaje, base, bono } o null si ya no es "joven"
 function promesa(j) {
-  if (j.edad > EDAD_MAX || !PESOS[j.posicion]) return null;
+  // sin edad, sin atributos o con posición general (importados de la liga) no hay evaluación: "sin evaluar", nunca ceros
+  if (j.edad == null || j.edad > EDAD_MAX || !PESOS[j.posicion] || [j.ritmo, j.tiro, j.pase].some((v) => v == null)) return null;
   const [r, t, p] = PESOS[j.posicion];
   const base = redondear((j.ritmo * r + j.tiro * t + j.pase * p) / 10);
   const bono = (EDAD_MAX + 1 - j.edad) * BONO_POR_ANIO;

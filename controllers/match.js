@@ -12,6 +12,7 @@ const factorPosicion = (buscada, jugador) => (jugador === buscada ? 1 : AFINES[b
 
 // Devuelve { puntaje, base, factor } o null si el jugador queda fuera
 function evaluar(c, j) {
+  if (j.edad == null || [j.ritmo, j.tiro, j.pase].some((v) => v == null)) return null; // sin datos no hay match (no se tratan como cero)
   const factor = factorPosicion(c.posicion, j.posicion);
   if (!j.disponible || j.equipo_id === c.equipo_id || j.edad < c.edad_min || j.edad > c.edad_max || !factor) return null;
   const base = (j.ritmo * c.peso_ritmo + j.tiro * c.peso_tiro + j.pase * c.peso_pase)

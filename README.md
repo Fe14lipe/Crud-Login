@@ -43,6 +43,7 @@ El proyecto crece por etapas (plan completo, brechas y supuestos en [`docs/PLAN.
 npm test                 # pruebas
 npm run migrate          # aplica migrations/ (después de db/schema.sql, liga.sql y peloteros.sql)
 npm run seed:demo        # crea 3 cuentas FICTICIAS (admin, ojeador, jugador); usa DEMO_PASSWORD o genera una clave y la muestra una vez
+npm run importar:nomina  # carga datos-reales/jugadores.csv (datos de personas reales: fuera de Git; ver docs/DATOS.md)
 ```
 
 Las cuentas `*@peloteros.demo` son de demostración: no uses esas claves en producción. Los datos de jugadores son ficticios salvo equipos, posiciones y goleadores importados de la liga (marcados como tales).

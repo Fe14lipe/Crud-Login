@@ -5,12 +5,13 @@ const q = async (sql, params) => (await db.query(sql, params)).rows;
 
 const SELECT = `
   SELECT j.id, j.codigo, j.cedula, j.nombre, j.posicion, j.edad, j.ritmo, j.tiro, j.pase, j.disponible,
-         ROUND((j.ritmo + j.tiro + j.pase) / 3.0)::int AS media,
+         j.origen, j.codigo_liga, j.etiqueta_liga, j.revisar,
+         ROUND((j.ritmo + j.tiro + j.pase) / 3.0)::int AS media, -- NULL si faltan atributos: "sin evaluar", no cero
          e.id AS equipo_id, e.nombre AS equipo, e.sigla, l.id AS liga_id, l.pais_id,
          EXISTS (SELECT 1 FROM guardados g WHERE g.jugador_id = j.id AND g.usuario = $1) AS guardado
   FROM jugadores j JOIN equipos e ON e.id = j.equipo_id JOIN ligas l ON l.id = e.liga_id`;
 
-exports.listar = (usuario) => q(`${SELECT} ORDER BY media DESC, j.nombre`, [usuario]);
+exports.listar = (usuario) => q(`${SELECT} ORDER BY media DESC NULLS LAST, j.nombre`, [usuario]);
 exports.obtener = async (id, usuario) => (await q(`${SELECT} WHERE j.id = $2`, [usuario, id]))[0];
 exports.equiposDeLiga = (ligaId) => q('SELECT id, nombre FROM equipos WHERE liga_id = $1 ORDER BY nombre', [ligaId]);
 

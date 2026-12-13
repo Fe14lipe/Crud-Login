@@ -266,12 +266,12 @@
   const carta = (j, botones = true) => `
     <div class="carta">
       <div class="oro">
-        <div class="media"><div class="num" title="${j.promesa ? 'Puntaje de joven promesa' : 'Media'}">${j.promesa ? coma(j.promesa.puntaje) : j.media}</div><div class="pos">${esc(j.posicion)}</div><div class="pais">EC</div></div>
+        <div class="media"><div class="num" title="${j.promesa ? 'Puntaje de joven promesa' : j.media != null ? 'Media' : 'Sin evaluar: faltan datos'}">${j.promesa ? coma(j.promesa.puntaje) : (j.media ?? 'S/E')}</div><div class="pos">${esc(j.posicion)}</div><div class="pais">EC</div></div>
         ${botones ? `<button class="guardada" title="${j.guardado ? 'Quitar de guardados' : 'Guardar jugador'}" onclick="guardar(${j.id})">${j.guardado ? '★' : '☆'}</button>` : ''}
         ${cara(j.id)}
         <div class="nombre">${esc(j.nombre)}</div>
-        <div class="dato">${j.edad} AÑOS · ${esc(j.equipo)}</div>
-        <div class="ejes"><div><b>${j.ritmo}</b><span>RITMO</span></div><div><b>${j.tiro}</b><span>TIRO</span></div><div><b>${j.pase}</b><span>PASE</span></div></div>
+        <div class="dato">${j.edad != null ? `${j.edad} AÑOS` : 'EDAD S/D'} · ${esc(j.equipo)}</div>
+        <div class="ejes"><div><b>${j.ritmo ?? '—'}</b><span>RITMO</span></div><div><b>${j.tiro ?? '—'}</b><span>TIRO</span></div><div><b>${j.pase ?? '—'}</b><span>PASE</span></div></div>
       </div>
       ${botones ? `<button class="ver" onclick="perfil(${j.id})">Ver perfil ↗</button>` : ''}
     </div>`;
@@ -285,8 +285,8 @@
     // Ordenadas por el algoritmo de promesa (empate: la más joven). Al buscar se muestran todos los jugadores.
     const pts = (j) => j.promesa?.puntaje ?? 0;
     const lista = jugadores.filter((j) => coincide(j.nombre, j.equipo, j.posicion))
-      .sort((a, b) => pts(b) - pts(a) || a.edad - b.edad || a.nombre.localeCompare(b.nombre));
-    const mostrar = f ? lista : lista.filter((j) => j.promesa).slice(0, 3);
+      .sort((a, b) => pts(b) - pts(a) || (a.edad ?? 99) - (b.edad ?? 99) || a.nombre.localeCompare(b.nombre));
+    const mostrar = (f ? lista : lista.filter((j) => j.promesa)).slice(0, f ? 24 : 3); // al buscar, máximo 24 tarjetas
     const posts = publicaciones.filter((p) => (!soloMias || p.autor === yo.usuario) && coincide(p.texto, p.autor));
     return `
     <section class="hero">
@@ -300,7 +300,7 @@
     </section>
 
     <div class="sec" id="promesas"><div class="eyebrow">El futuro juega aquí</div><h2>Jóvenes promesas <span class="ico">✦</span></h2></div>
-    <div class="cards">${mostrar.map((j) => carta(j)).join('') || '<p class="vacio">Sin resultados</p>'}</div>
+    <div class="cards">${mostrar.map((j) => carta(j)).join('') || (f ? '<p class="vacio">Sin resultados</p>' : '<p class="vacio">Todavía no hay jugadores evaluados. Los jugadores importados de la liga aparecen como «sin evaluar» hasta que existan estadísticas y atributos registrados. Búscalos con el buscador de arriba.</p>')}</div>
     <p class="nota">Puntaje de promesa (hasta 21 años) = media según la posición + 1,5 por cada año bajo 22. Perfiles y valoraciones ilustrativos.</p>
 
     <div class="box compose">
@@ -375,8 +375,8 @@
         <button class="btn-p" id="jSave">${editJ ? 'Guardar cambios' : 'Agregar jugador'}</button>
       </form>
       <p class="err" id="errJ"></p>
-      <table><thead><tr><th>Cód.</th><th>Cédula</th><th>Jugador</th><th>Equipo</th><th>Pos</th><th class="c">Edad</th><th class="c">Media</th><th class="c">Promesa</th><th></th></tr></thead>
-        <tbody>${jugadores.map((j) => `<tr><td>${j.codigo}</td><td>${mascara(j.cedula)}</td><td>${esc(j.nombre)}</td><td>${esc(j.equipo)}</td><td>${esc(j.posicion)}</td><td class="c">${j.edad}</td><td class="c pts">${j.media}</td><td class="c">${j.promesa ? coma(j.promesa.puntaje) : '—'}</td>
+      <table><thead><tr><th>Cód.</th><th>Cédula</th><th>Jugador</th><th>Equipo</th><th>Pos</th><th class="c">Edad</th><th class="c">Media</th><th class="c">Promesa</th><th>Origen</th><th></th></tr></thead>
+        <tbody>${jugadores.map((j) => `<tr><td>${j.codigo}</td><td>${mascara(j.cedula)}</td><td>${esc(j.nombre)}</td><td>${esc(j.equipo)}</td><td>${esc(j.posicion)}</td><td class="c">${j.edad ?? '—'}</td><td class="c pts">${j.media ?? 'S/E'}</td><td class="c">${j.promesa ? coma(j.promesa.puntaje) : '—'}</td><td title="${j.revisar ? 'La lectura del nombre es dudosa: revisar' : ''}">${esc(j.origen)}${j.revisar ? ' ⚠' : ''}</td>
           <td><button onclick="editarJ(${j.id})">Editar</button> <button class="del" onclick="borrarJ(${j.id})">Eliminar</button></td></tr>`).join('')}</tbody></table>
     </div>
 
@@ -553,9 +553,10 @@
   // Perfil = informe del ojeador (el servidor arma el cálculo; no incluye la cédula)
   async function perfil(id) {
     const r = await api(`/api/jugadores/${id}/informe`);
-    const j = r.jugador, p = j.promesa, [wr, wt, wp] = r.pesos;
+    const j = r.jugador, p = j.promesa, [wr, wt, wp] = r.pesos ?? [];
     const [nombre, ...apellido] = j.nombre.split(' ');
-    const barra = (n, v) => `<div class="barra">${n}<i><span style="width:${v}%;background:${colorValor(v)}"></span></i><b style="color:${colorValor(v)}">${v}</b></div>`;
+    const barra = (n, v) => (v == null ? `<div class="barra">${n}<i></i><b title="Sin evaluar">—</b></div>`
+      : `<div class="barra">${n}<i><span style="width:${v}%;background:${colorValor(v)}"></span></i><b style="color:${colorValor(v)}">${v}</b></div>`);
     const dato = (n, v) => `<div class="fila-fc"><span>${n}</span><b>${v}</b></div>`;
     const accion = (c) => !c.estado ? `<button class="btn-p" onclick="invitarDesdeInforme(${c.id}, ${id})">Invitar a prueba</button>`
       : c.estado === 'invitado' ? `<button class="btn-oro" style="padding:8px 12px" onclick="verInvitacion(${id}, ${c.id})">📩 Ver invitación</button>`
@@ -564,20 +565,20 @@
       <div class="fc-top"><span>◆ JOYAS PROMESAS · <b>MODO OJEADOR</b></span><span>PELOTEROS</span></div>
       <div class="fc">
         <div class="fc-ficha">
-          <div class="fc-pot"><strong>${coma(p ? p.puntaje : j.media)}</strong><span>${p ? 'PROMESA' : 'MEDIA'}</span></div>
-          <div class="fc-med">${j.media} <small>media · ${esc(j.posicion)}${r.afines.length ? ` · ${r.afines.join(' · ')}` : ''}</small></div>
+          <div class="fc-pot"><strong>${p ? coma(p.puntaje) : j.media != null ? coma(j.media) : 'S/E'}</strong><span>${p ? 'PROMESA' : j.media != null ? 'MEDIA' : 'SIN EVALUAR'}</span></div>
+          <div class="fc-med">${j.media ?? 'S/E'} <small>media · ${esc(j.posicion)}${r.afines.length ? ` · ${r.afines.join(' · ')}` : ''}</small></div>
           <div class="fc-nombre">
             <div>${esc(nombre)}<h3><span class="bandera" title="Ecuador"></span>${esc(apellido.join(' ') || nombre)}</h3></div>
             <span class="escudo" title="${esc(j.equipo)}">${esc(j.sigla)}</span>
           </div>
-          <div class="fc-datos"><span>Edad: <b>${j.edad}</b></span><span>Club: <b>${esc(j.equipo)}</b></span><span>${j.disponible ? 'Disponible' : 'No disponible'}</span></div>
+          <div class="fc-datos"><span>Edad: <b>${j.edad ?? 'sin dato'}</b></span><span>Club: <b>${esc(j.equipo)}</b></span><span>${j.disponible ? 'Disponible' : 'Disponibilidad sin confirmar'}</span><span>Origen: <b>${esc(j.origen)}</b></span></div>
           <div class="fc-cols">
             <div><h4>Resumen</h4>${barra('Ritmo', j.ritmo)}${barra('Tiros', j.tiro)}${barra('Pases', j.pase)}</div>
-            <div><h4>Informe</h4>${dato('Fuerte', r.fuerte)}${dato('A mejorar', r.mejorar)}${dato('Ranking', r.puesto ? `${r.puesto} de ${r.total}` : '—')}
+            <div><h4>Informe</h4>${dato('Fuerte', r.fuerte ?? '—')}${dato('A mejorar', r.mejorar ?? '—')}${dato('Ranking', r.puesto ? `${r.puesto} de ${r.total}` : '—')}
               <div style="margin-top:8px"><span class="veredicto">${esc(r.veredicto)}</span></div></div>
           </div>
           <div class="calculo">${p ? `Base (${j.posicion}) = (${j.ritmo}×${wr} + ${j.tiro}×${wt} + ${j.pase}×${wp}) / 10 = <b>${coma(p.base)}</b><br>
-            Promesa = ${coma(p.base)} + bono por edad (22 − ${j.edad}) × 1,5 = <b>${coma(p.puntaje)}</b>` : 'Mayor de 21 años: no entra en el ranking de promesas.'}</div>
+            Promesa = ${coma(p.base)} + bono por edad (22 − ${j.edad}) × 1,5 = <b>${coma(p.puntaje)}</b>` : j.edad == null || j.ritmo == null ? 'Sin evaluar: la liga solo publica nombre, código y posición general. Faltan edad, atributos y estadísticas; no se inventan.' : 'Mayor de 21 años: no entra en el ranking de promesas.'}</div>
           <h4>Convocatorias</h4>
           ${r.encajes.map((c) => `<div class="encaje"><span>${esc(c.equipo)} busca ${esc(c.posicion)} · match <b>${coma(c.puntaje)}</b></span>${accion(c)}</div>`).join('') || '<div class="encaje">Ninguna convocatoria abierta busca este perfil.</div>'}
           <p class="err" id="errO"></p>
