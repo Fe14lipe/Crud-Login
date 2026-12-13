@@ -45,6 +45,7 @@ npm run migrate          # aplica migrations/ (después de db/schema.sql, liga.s
 npm run seed:demo        # crea 3 cuentas FICTICIAS (admin, ojeador, jugador); usa DEMO_PASSWORD o genera una clave y la muestra una vez
 npm run importar:nomina  # carga datos-reales/jugadores.csv (datos de personas reales: fuera de Git; ver docs/DATOS.md)
 npm run seed:ojeadores  # 16 ojeadores FICTICIOS (uno por club), reproducible; ver docs/DATOS.md
+npm run simular          # avanza una jornada del escenario FICTICIO (ver docs/SIMULADOR.md)
 ```
 
 Las cuentas `*@peloteros.demo` son de demostración: no uses esas claves en producción. Los datos de jugadores son ficticios salvo equipos, posiciones y goleadores importados de la liga (marcados como tales).

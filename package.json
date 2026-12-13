@@ -9,7 +9,8 @@
     "migrate": "node scripts/migrate.js",
     "seed:demo": "node scripts/seed-demo.js",
     "importar:nomina": "node scripts/importar-nomina.js",
-    "seed:ojeadores": "node scripts/seed-ojeadores-demo.js"
+    "seed:ojeadores": "node scripts/seed-ojeadores-demo.js",
+    "simular": "node scripts/simular.js"
   },
   "dependencies": {
     "express": "^4.19.2",

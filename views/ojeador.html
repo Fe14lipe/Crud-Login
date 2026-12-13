@@ -35,6 +35,17 @@
     .err { color: var(--rojo); min-height: 18px; margin: 6px 0 0; }
     .ok { color: var(--verde2); }
     .sin { color: var(--suave); font-style: italic; }
+    h3 { margin: 18px 0 6px; font-size: 16px; }
+    .demo { vertical-align: middle; margin-left: 6px; }
+    .alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .alertas .nota { margin: 0; }
+    .t { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; background: #e6efe3; }
+    .t.promesa_destacada { background: var(--oro); }
+    .enlace { background: none; border: 0; padding: 0; color: var(--verde2); text-decoration: underline; }
+    .detalle { background: var(--crema); border-radius: 10px; padding: 4px 14px; overflow-x: auto; }
+    #simCuerpo { overflow-x: auto; }
+    details { margin-top: 14px; } summary { cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: .6; cursor: wait; }
     @media (max-width: 640px) { th:nth-child(4), td:nth-child(4) { display: none; } }
   </style>
 </head>
@@ -49,6 +60,19 @@
 
 <main>
   <section class="box" id="perfil"><h2>Mi perfil</h2><p class="nota">Cargando…</p></section>
+
+  <section class="box" id="bSim" hidden>
+    <h2>Escenario de demostración <span class="demo">Datos simulados (ficticios)</span></h2>
+    <p id="simEstado" class="nota"></p>
+    <div class="fila" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">
+      <button id="simAvanzar" hidden>Simular siguiente jornada</button>
+      <select id="simFiltro" aria-label="Qué jugadores mostrar"><option value="pref">Según mis preferencias</option><option value="sigo">Los que sigo</option><option value="todos">Todos</option></select>
+      <button class="linea" id="simComparar">Comparar dos marcados</button>
+    </div>
+    <p class="err" id="simError" role="status"></p>
+    <div id="simDetalle" class="detalle" hidden></div>
+    <div id="simCuerpo"></div>
+  </section>
 
   <section class="box">
     <h2>Preferencias de búsqueda</h2>
@@ -66,7 +90,7 @@
   </section>
 
   <section class="box" id="bBuscar">
-    <h2>Buscar jugadores</h2>
+    <h2>Buscar jugadores de la liga (nómina real)</h2>
     <form class="fila" id="fBuscar">
       <input id="q" placeholder="Nombre" maxlength="60">
       <select id="equipo"><option value="">Todos los equipos</option></select>
@@ -80,10 +104,11 @@
   <section class="box">
     <h2>Mi seguimiento</h2>
     <div id="seguimiento"><p class="nota">Cargando…</p></div>
-    <p class="nota">“Sin evaluar” significa que faltan datos (edad, atributos o estadísticas); no se muestran como cero. Las invitaciones y las alertas llegan en la siguiente etapa.</p>
+    <p class="nota">“Sin evaluar” significa que faltan datos (edad, atributos o estadísticas); no se muestran como cero. Las alertas solo existen en el escenario simulado, porque la nómina real no tiene estadísticas. Las invitaciones aún no están disponibles.</p>
   </section>
 </main>
 
+<script src="/simulacion.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -125,6 +150,7 @@
     document.querySelectorAll('input[name=pos]').forEach((c) => { c.checked = (p.posiciones || []).includes(c.value); });
     $('pMin').value = p.interes_edad_min ?? ''; $('pMax').value = p.interes_edad_max ?? ''; $('pZona').value = p.zona ?? '';
     $('bBuscar').hidden = !verificado;
+    $('bSim').hidden = !verificado;
   }
 
   const fila = (j, conNivel) => `<tr>
@@ -161,7 +187,7 @@
   $('fPref').addEventListener('submit', async (e) => {
     e.preventDefault();
     const posiciones = [...document.querySelectorAll('input[name=pos]:checked')].map((c) => c.value);
-    try { await api('/api/ojeador/preferencias', { method: 'PUT', headers: J, body: JSON.stringify({ posiciones, edadMin: $('pMin').value, edadMax: $('pMax').value, zona: $('pZona').value }) }, $('errPref')); $('errPref').innerHTML = '<span class="ok">Preferencias guardadas</span>'; }
+    try { await api('/api/ojeador/preferencias', { method: 'PUT', headers: J, body: JSON.stringify({ posiciones, edadMin: $('pMin').value, edadMax: $('pMax').value, zona: $('pZona').value }) }, $('errPref')); $('errPref').innerHTML = '<span class="ok">Preferencias guardadas</span>'; if (verificado) await window.cargarSimulacion(); }
     catch { /* el error ya se muestra */ }
   });
   $('salir').addEventListener('click', async () => { await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/login.html'; });
@@ -171,7 +197,7 @@
     if (verificado) {
       const eq = await api('/api/ojeador/equipos');
       $('equipo').innerHTML += eq.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
-      await buscar();
+      await Promise.all([window.cargarSimulacion(), buscar()]);
     }
     await cargarSeguimiento();
   })();

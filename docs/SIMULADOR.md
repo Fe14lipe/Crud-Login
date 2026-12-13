@@ -75,3 +75,14 @@ Con la semilla `demo` (8 equipos, 14 jornadas): 2,6 goles por partido, 41 % de v
 - La evaluación observable usa solo estadísticas; los atributos evaluados por una persona (ruido de observación) llegarán con el módulo del ojeador.
 - Aún no hay persistencia en PostgreSQL: el mundo se guarda en memoria como un objeto JSON. Eso llega con el modelo de datos (Etapa 2) y espera las capturas de tu base.
 - Hallazgo del propio simulador: sin atributos, la regularidad absoluta favorecía a los defensas (casi siempre juegan). Se corrigió normalizando la regularidad dentro del grupo ([ALGORITMO.md](ALGORITMO.md)).
+
+## Escenario persistente, alertas y comparación
+
+- El mundo simulado se guarda en PostgreSQL (`sim_escenarios`, migración 004) como JSONB, separado de `jugadores` y `equipos`. Avanzar es transaccional: dos peticiones simultáneas simulan una sola jornada.
+- `npm run simular` (una jornada), `npm run simular -- 6`, `npm run simular -- --reiniciar`. Las cuentas de demostración también pueden avanzar desde `/ojeador`; el escenario es compartido entre ellas.
+- `services/scouting.js` calcula las alertas desde el historial de evaluaciones (no se guardan, así que no se duplican). Umbrales v1.0.0, elegidos para la demostración y no validados:
+  - **Para observar:** índice de 62 o más.
+  - **Promesa destacada:** índice de 68 o más, consolidado, en las últimas 3 jornadas.
+  - **En progresión:** rendimiento consolidado que sube 3 puntos o más en 4 jornadas.
+- El ojeador ve alertas de los jugadores que sigue o que encajan con sus preferencias. Puede comparar dos jugadores y ver la evolución de uno por jornada.
+- La API nunca devuelve el potencial latente, la fatiga ni otros datos internos.
