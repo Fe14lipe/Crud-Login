@@ -29,6 +29,24 @@ Proyecto académico que aplica el patrón **MVC**, operaciones **CRUD** y **aute
 
 ✅ **Funcional.** Login, administración de jugadores y streams, red social, algoritmo de joven promesa y convocatorias con match, sobre **PostgreSQL**.
 
+### Evolución en curso: scouting con roles, simulación y algoritmo explicable
+
+El proyecto crece por etapas (plan completo, brechas y supuestos en [`docs/PLAN.md`](docs/PLAN.md)):
+
+| Implementado y probado | Falta |
+|---|---|
+| **Etapa 1:** cuentas de jugador, ojeador y administrador; contraseñas con `scrypt`; autorización por rol y por propiedad; verificación de ojeadores; vínculo cuenta–jugador con revisión; auditoría; límite de intentos; defensa CSRF; migraciones. | Pantallas de registro e inicio de sesión por rol (la página de login actual sigue siendo la del administrador único). |
+| **Motor de talento** ([`docs/ALGORITMO.md`](docs/ALGORITMO.md)): rendimiento, índice de promesa, potencial con rango, confianza, muestras pequeñas, datos faltantes, método base vs propuesto. | Alimentarlo desde partidos guardados. |
+| Pruebas: `npm test` (22 pruebas, sin dependencias nuevas). | Temporadas, calendario, simulador, comparador, alertas, procesos de scouting completos, importación CSV. |
+
+```bash
+npm test                 # pruebas
+npm run migrate          # aplica migrations/ (después de db/schema.sql, liga.sql y peloteros.sql)
+npm run seed:demo        # crea 3 cuentas FICTICIAS (admin, ojeador, jugador); usa DEMO_PASSWORD o genera una clave y la muestra una vez
+```
+
+Las cuentas `*@peloteros.demo` son de demostración: no uses esas claves en producción. Los datos de jugadores son ficticios salvo equipos, posiciones y goleadores importados de la liga (marcados como tales).
+
 ## Funcionalidades
 
 - **Login y logout** con sesión por cookie.

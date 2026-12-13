@@ -4,7 +4,10 @@
   "description": "CRUD de streams de fútbol con Login, patrón MVC (Express + Vanilla JS)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "migrate": "node scripts/migrate.js",
+    "seed:demo": "node scripts/seed-demo.js"
   },
   "dependencies": {
     "express": "^4.19.2",

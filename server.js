@@ -46,6 +46,10 @@ app.post('/api/login', (req, res) => {
 
 app.post('/api/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
 
+// Cuentas con roles (jugador / ojeador / admin): ver routes/cuentas.js y middleware/
+app.use('/api', require('./middleware/origen').verificarOrigen);
+app.use('/api', require('./routes/cuentas'));
+
 // CRUD protegido (Express 4 no captura errores async: wrap -> 500 en vez de caer el servidor)
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => { console.error(e); res.status(500).json({ error: 'Error del servidor' }); });
 
@@ -93,4 +97,11 @@ require('./models/db')
   .query(require('fs').readFileSync(path.join(__dirname, 'db', 'convocatorias.sql'), 'utf8'))
   .catch((e) => console.error('No se pudieron preparar las convocatorias (¿faltan schema, liga y peloteros.sql?):', e.message));
 
-app.listen(PORT,() => console.log(`Servidor en http://localhost:${PORT}`));
+// Manejo central de errores: nunca se filtra el detalle interno al cliente
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  console.error(err);
+  if (res.headersSent) return next(err);
+  res.status(err.type === 'entity.parse.failed' ? 400 : 500).json({ error: err.type === 'entity.parse.failed' ? 'JSON inválido' : 'Error del servidor' });
+});
+
+app.listen(PORT, () => console.log(`Servidor en http://localhost:${PORT}`));
