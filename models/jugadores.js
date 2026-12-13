@@ -20,13 +20,13 @@ const COLS = ['cedula', 'nombre', 'posicion', 'edad', 'ritmo', 'tiro', 'pase', '
 
 exports.crear = async (d, usuario) => {
   const [{ id }] = await q(
-    `INSERT INTO jugadores (${COLS}) VALUES (${COLS.map((_, i) => `$${i + 1}`)}) RETURNING id`, COLS.map((c) => d[c]));
+    `INSERT INTO jugadores (${COLS}, origen) VALUES (${COLS.map((_, i) => `$${i + 1}`)}, 'manual') RETURNING id`, COLS.map((c) => d[c]));
   return exports.obtener(id, usuario);
 };
 
 exports.actualizar = async (id, d, usuario) => {
   const rows = await q(
-    `UPDATE jugadores SET ${COLS.map((c, i) => `${c}=$${i + 1}`)} WHERE id=$${COLS.length + 1} RETURNING id`, [...COLS.map((c) => d[c]), id]);
+    `UPDATE jugadores SET ${COLS.map((c, i) => `${c}=$${i + 1}`)}, origen='manual', revisar=false WHERE id=$${COLS.length + 1} RETURNING id`, [...COLS.map((c) => d[c]), id]);
   return rows[0] && exports.obtener(id, usuario);
 };
 

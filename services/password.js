@@ -19,9 +19,9 @@ async function verificar(clave, guardado) {
   return esperado.length === obtenido.length && crypto.timingSafeEqual(esperado, obtenido);
 }
 
-// Política mínima: 10 caracteres o más, no igual al correo
+// Política mínima: 12 caracteres o más (frases, espacios y símbolos; hasta 128, sin truncar), distinta del correo
 const validarClave = (clave, email = '') => {
-  if (typeof clave !== 'string' || clave.length < 10) return 'La contraseña debe tener al menos 10 caracteres';
+  if (typeof clave !== 'string' || clave.length < 12) return 'La contraseña debe tener al menos 12 caracteres';
   if (clave.length > 128) return 'La contraseña es demasiado larga';
   if (clave.toLowerCase() === String(email).toLowerCase()) return 'La contraseña no puede ser igual al correo';
   return null;

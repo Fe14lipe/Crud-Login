@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
+</head>
+<body>
+<main class="centrado"><div class="tarjeta">
+  <a class="marca" href="/">PELOTEROS</a>
+  <h1>Solicitud de ojeador</h1>
+  <p class="sub">Tu cuenta queda pendiente hasta que un administrador la apruebe.</p>
+  <ol class="pasos" id="pasos"></ol>
+  <form id="form" novalidate>
+    <section data-paso="Datos">
+      <label class="campo">Nombres<input name="nombres" autocomplete="given-name" maxlength="60" required></label>
+      <label class="campo">Apellidos<input name="apellidos" autocomplete="family-name" maxlength="60" required></label>
+      <label class="campo">Fecha de nacimiento<input name="fecha_nacimiento" type="date" autocomplete="bday" required></label>
+      <div>
+      <label class="campo">Años de experiencia<input name="experiencia" type="number" min="0" max="60" step="1" required></label>
+      </div>
+    </section>
+
+    <section data-paso="Profesional">
+      <label class="campo">Club (si corresponde)<select name="club_id"><option value="">Ninguno / otra organización</option></select></label>
+      <label class="campo">Otra organización<input name="organizacion" maxlength="80"></label>
+      <label class="campo">Cargo<input name="cargo" maxlength="80" required></label>
+      <label class="campo">Zona de observación<input name="zona" maxlength="80" required></label>
+      <fieldset class="casillas"><legend class="sub">Posiciones de interés</legend><label class="casilla"><input type="checkbox" name="posiciones" value="POR"> Arqueros</label><label class="casilla"><input type="checkbox" name="posiciones" value="DEF"> Defensas</label><label class="casilla"><input type="checkbox" name="posiciones" value="MED"> Mediocampistas</label><label class="casilla"><input type="checkbox" name="posiciones" value="DEL"> Delanteros</label></fieldset>
+      <label class="campo">Edad mínima de interés<input name="edad_min" type="number" min="14" max="60" required></label>
+      <label class="campo">Edad máxima de interés<input name="edad_max" type="number" min="14" max="60" required></label>
+      <label class="campo">Formación (opcional)<input name="formacion" maxlength="200"></label>
+      <label class="campo">Acreditación declarada (opcional)<input name="acreditacion" maxlength="40" placeholder="Número o código"></label>
+      <label class="campo">Entidad que la emitió<input name="entidad_emisora" maxlength="80"></label>
+      <label class="campo">Evidencia de vinculación (privada, opcional)<textarea name="evidencia" maxlength="500" rows="3" placeholder="Enlace o referencia que un administrador pueda comprobar"></textarea></label>
+      <p class="nota">Escribir un número no demuestra una acreditación: la revisa un administrador.</p>
+    </section>
+
+    <section data-paso="Cuenta">
+      <label class="campo">Correo<input name="email" type="email" autocomplete="email" required></label>
+      <label class="campo">Contraseña (mínimo 12 caracteres)<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+      <label class="campo">Repite la contraseña<input name="confirmacion" type="password" autocomplete="new-password" required></label>
+      <label class="casilla"><input type="checkbox" name="terminos" required><span>Acepto los <a href="/terminos" target="_blank">términos y privacidad</a></span></label>
+    </section>
+
+    <div class="acciones-form"><button class="btn btn-2" type="button" id="atras">Atrás</button><button class="btn" type="button" id="siguiente">Siguiente</button><button class="btn" type="submit">Crear cuenta</button></div>
+    <p class="mensaje" role="alert"></p>
+  </form>
+  <div class="enlaces"><a href="/ojeador/acceso">Ya tengo cuenta</a></div>
+</div></main>
+<script src="/formularios.js"></script>
+<script>
+  const form = document.getElementById('form');
+  form.fecha_nacimiento.max = new Date().toLocaleDateString('en-CA');
+
+  const pasos = [...form.querySelectorAll('[data-paso]')];
+  let actual = 0;
+  document.getElementById('pasos').replaceChildren(...pasos.map((p, i) => Object.assign(document.createElement('li'), { textContent: `${i + 1}. ${p.dataset.paso}` })));
+  function ir(i) {
+    actual = i;
+    pasos.forEach((p, n) => { p.hidden = n !== i; });
+    document.querySelectorAll('#pasos li').forEach((li, n) => li.classList.toggle('activo', n === i));
+    document.getElementById('atras').hidden = i === 0;
+    document.getElementById('siguiente').hidden = i === pasos.length - 1;
+    form.querySelector('[type=submit]').hidden = i !== pasos.length - 1;
+  }
+  const revisar = () => [...pasos[actual].querySelectorAll('input, select, textarea')].every((el) => el.reportValidity());
+  const avanzar = () => { if (revisar()) ir(actual + 1); };
+  document.getElementById('siguiente').addEventListener('click', avanzar);
+  document.getElementById('atras').addEventListener('click', () => ir(actual - 1));
+  // Enter en un paso intermedio avanza; en el último envía
+  form.antesDeEnviar = () => { if (actual < pasos.length - 1) { avanzar(); return false; } return revisar(); };
+
+  const cuerpo = () => {
+    const c = Object.fromEntries(new FormData(form));
+    c.rol = 'ojeador'; c.terminos = form.terminos.checked;
+    c.posiciones = new FormData(form).getAll('posiciones');
+    return c;
+  };
+  Formularios.enviar(form, () => '/api/auth/registro', cuerpo, (d) => { location.href = d.destino; },
+    (el) => ir(pasos.findIndex((p) => p.contains(el)))); // lleva al paso del primer campo con error
+
+  const opciones = (select, lista, vacio) => select.replaceChildren(new Option(vacio, ''), ...lista.map((x) => new Option(x.nombre, x.id)));
+  fetch('/api/auth/opciones').then((r) => r.json()).then(({ clubes }) => {
+    opciones(form.club_id, clubes, 'Ninguno / otra organización');
+  });
+  ir(0);
+</script>
+</body>
+</html>

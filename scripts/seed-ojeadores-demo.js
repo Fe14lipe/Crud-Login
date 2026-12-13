@@ -8,7 +8,10 @@ const { hashear } = require('../services/password');
 
 const CLAVE_DESARROLLO = 'Demo-Peloteros-2026'; // solo para cuentas FICTICIAS en desarrollo; se rechaza en producción
 (async () => {
-  if (process.env.NODE_ENV === 'production' && !process.env.DEMO_PASSWORD) throw new Error('En producción define DEMO_PASSWORD o no cargues cuentas de demostración');
+  const remota = Boolean(process.env.DATABASE_URL) || !['localhost', '127.0.0.1', '::1', undefined, ''].includes(process.env.DB_HOST);
+  if ((process.env.NODE_ENV === 'production' || remota) && !process.env.DEMO_PASSWORD) {
+    throw new Error('Contra producción o una base remota define DEMO_PASSWORD: la contraseña de desarrollo es pública');
+  }
   const clave = process.env.DEMO_PASSWORD || CLAVE_DESARROLLO;
   const hash = await hashear(clave);
 
@@ -21,7 +24,7 @@ const CLAVE_DESARROLLO = 'Demo-Peloteros-2026'; // solo para cuentas FICTICIAS e
     try {
       await c.query('BEGIN');
       const { rows: [u] } = await c.query(
-        `INSERT INTO usuarios (email, nombre, rol, password_hash) VALUES ($1,$2,'ojeador',$3) ON CONFLICT DO NOTHING RETURNING id`, [o.correo, o.nombre, hash]);
+        `INSERT INTO usuarios (email, nombre, rol, password_hash, email_verificado) VALUES ($1,$2,'ojeador',$3, true) ON CONFLICT DO NOTHING RETURNING id`, [o.correo, o.nombre, hash]);
       if (!u) { await c.query('ROLLBACK'); console.log(`= ${o.correo} (ya existe, no se modifica)`); continue; }
       await c.query(
         `INSERT INTO perfiles_ojeador (usuario_id, club, club_id, edad, experiencia_anios, cargo, descripcion, posiciones, interes_edad_min, interes_edad_max,

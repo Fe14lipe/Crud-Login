@@ -70,4 +70,14 @@ function alertas(m, config = ALERTAS) {
   return salida.sort((a, b) => orden[a.tipo] - orden[b.tipo] || b.indice - a.indice);
 }
 
-module.exports = { ALERTAS, jugadores, detalle, alertas };
+// Coincidencia con las preferencias del ojeador (posición y rango de edad)
+const coincide = (p, j) => (p.posiciones ?? []).includes(j.grupo)
+  && (p.interes_edad_min == null || j.edad >= p.interes_edad_min) && (p.interes_edad_max == null || j.edad <= p.interes_edad_max);
+
+// Señales que interesan a un ojeador: las de quienes sigue o encajan con sus preferencias
+function alertasPara(m, preferencias, seguidos, config = ALERTAS) {
+  const porId = new Map(jugadores(m).map((j) => [j.id, j]));
+  return alertas(m, config).filter((a) => seguidos.has(a.jugador_id) || coincide(preferencias, porId.get(a.jugador_id)));
+}
+
+module.exports = { ALERTAS, jugadores, detalle, alertas, alertasPara, coincide };

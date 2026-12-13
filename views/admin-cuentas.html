@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuentas · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
+</head>
+<body>
+<header class="barra-top"><div class="in"><a class="marca" href="/admin">PELOTEROS</a><strong>Cuentas y solicitudes</strong><span class="espacio"></span><a class="btn btn-2" href="/admin/gestion">Solicitudes y simulación</a><a class="btn btn-2" href="/admin">← Panel</a></div></header>
+<main class="contenido">
+  <p class="mensaje" id="mensaje" role="alert"></p>
+  <section class="caja" id="cajaVinculos" hidden><h2>Vinculaciones pendientes (solicitudes anteriores)</h2><div id="vinculos"></div></section>
+  <section class="caja"><h2>Ojeadores</h2>
+    <label class="campo" style="max-width:260px">Estado<select id="filtro"><option value="sin_verificar">Pendientes</option><option value="verificado">Verificados</option><option value="rechazado">Rechazados</option><option value="suspendido">Suspendidos</option><option value="">Todos</option></select></label>
+    <div id="ojeadores"></div>
+  </section>
+</main>
+<style>
+  .item { border-top: 1px solid var(--borde); padding: 12px 0; font-size: 14px; }
+  .item div { color: var(--suave); font-size: 13px; overflow-wrap: anywhere; }
+  .item .botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .item input[type=number] { width: 150px; }
+</style>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const el = (tipo, texto = '', clase = '') => Object.assign(document.createElement(tipo), { textContent: texto, className: clase });
+  async function api(url, cuerpo) {
+    const res = await fetch(url, cuerpo && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+    if (res.status === 401) { location.href = '/admin/login'; throw new Error('401'); }
+    const d = await res.json();
+    $('mensaje').textContent = res.ok ? '' : d.error;
+    if (!res.ok) throw new Error(d.error);
+    return d;
+  }
+  const boton = (texto, clase, accion) => {
+    const b = el('button', texto, `btn ${clase}`);
+    b.addEventListener('click', async () => { b.disabled = true; try { await accion(); await cargar(); } catch { b.disabled = false; } });
+    return b;
+  };
+  function item(titulo, lineas, botones) {
+    const d = el('article', '', 'item');
+    d.append(el('strong', titulo), ...lineas.filter(Boolean).map((t) => el('div', t)));
+    const acc = el('div', '', 'botones'); acc.append(...botones); d.append(acc);
+    return d;
+  }
+  const vacio = () => [el('p', 'Nada por revisar.', 'nota')];
+
+  async function cargar() {
+    const [v, o] = await Promise.all([api('/api/admin/vinculos?estado=pendiente'), api(`/api/admin/ojeadores?verificacion=${$('filtro').value}`)]);
+    $('cajaVinculos').hidden = !v.length;
+    $('vinculos').replaceChildren(...(v.length ? v.map((s) => {
+      const id = Object.assign(el('input'), { type: 'number', min: 1, placeholder: 'ID de jugador', value: s.jugador_id ?? '' });
+      id.setAttribute('aria-label', 'ID del perfil a vincular');
+      const consiente = Object.assign(el('input'), { type: 'checkbox' });
+      const etiqueta = el('label', ' Consentimiento del representante confirmado', 'casilla'); etiqueta.prepend(consiente);
+      return item(`${s.cuenta} · ${s.email}`, [
+        `Edad ${s.edad ?? 'sin dato'} · correo ${s.email_verificado ? 'verificado' : 'SIN verificar'}`,
+        s.identificador && `Declara ${s.tipo_identificador === 'cedula' ? 'cédula' : 'código'} ${s.identificador}, equipo ${s.equipo_declarado ?? 'sin dato'}`,
+        s.jugador ? `Coincide con: ${s.jugador} (ID ${s.jugador_id}, ${s.jugador_equipo})${s.ya_vinculado ? ' — YA vinculado a otra cuenta' : ''}` : 'Sin coincidencia: crea el perfil en el panel y escribe su ID, o rechaza.',
+        s.representante_nombre && `Representante: ${s.representante_nombre} (${s.representante_relacion}) · ${s.representante_correo}`,
+      ], [id, ...(s.edad !== null && s.edad < 18 ? [etiqueta] : []),
+        boton('Aprobar', '', () => api(`/api/admin/vinculos/${s.id}/resolver`, { decision: 'aprobada', jugador_id: id.value, consentimiento: consiente.checked })),
+        boton('Rechazar', 'btn-peligro', () => api(`/api/admin/vinculos/${s.id}/resolver`, { decision: 'rechazada' }))]);
+    }) : vacio()));
+
+    $('ojeadores').replaceChildren(...(o.length ? o.map((u) => {
+      const resolver = (decision) => () => api(`/api/admin/ojeadores/${u.id}/verificar`, { decision });
+      return item(`${u.nombre} · ${u.email}${u.es_demo ? ' · cuenta de demostración' : ''}`, [
+        `Estado: ${u.verificacion === 'sin_verificar' ? 'pendiente' : u.verificacion} · correo ${u.email_verificado ? 'verificado' : 'SIN verificar'}`,
+        `${u.cargo ?? 'Sin cargo'} · ${u.club ?? 'sin organización'} · zona ${u.zona ?? 'sin dato'} · edad ${u.edad ?? 'sin dato'} · experiencia ${u.experiencia_anios ?? 'sin dato'}`,
+        u.formacion && `Formación: ${u.formacion}`,
+        u.acreditacion && `Acreditación declarada: ${u.acreditacion} (${u.entidad_emisora ?? 'sin emisor'})`,
+        u.evidencia && `Evidencia: ${u.evidencia}`,
+      ], [
+        ...(u.verificacion !== 'verificado' ? [boton('Aprobar', '', resolver('verificado'))] : []),
+        ...(u.verificacion === 'sin_verificar' ? [boton('Rechazar', 'btn-2', resolver('rechazado'))] : []),
+        ...(u.verificacion !== 'suspendido' ? [boton('Suspender', 'btn-peligro', resolver('suspendido'))] : [])]);
+    }) : vacio()));
+  }
+  $('filtro').addEventListener('change', cargar);
+  cargar();
+</script>
+</body>
+</html>

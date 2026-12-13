@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Administración · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
+</head>
+<body>
+<main class="centrado"><div class="tarjeta">
+  <a class="marca" href="/">PELOTEROS</a>
+  <h1>Administración</h1>
+  <form id="form">
+    <label class="campo">Usuario o correo<input name="usuario" autocomplete="username" required></label>
+    <label class="campo">Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="acciones-form"><button class="btn" type="submit">Ingresar</button></div>
+    <p class="mensaje" role="alert"></p>
+  </form>
+  <div class="enlaces"><a href="/">← Volver al inicio</a></div>
+</div></main>
+<script src="/formularios.js"></script>
+<script>
+  const form = document.getElementById('form');
+  // Con correo: cuenta con rol admin. Sin @: el usuario administrador de siempre (.env).
+  const conCuenta = () => form.usuario.value.includes('@');
+  Formularios.enviar(form, () => (conCuenta() ? '/api/auth/login' : '/api/login'),
+    () => (conCuenta() ? { email: form.usuario.value, password: form.password.value, rol: 'admin' } : { username: form.usuario.value, password: form.password.value }),
+    () => { location.href = '/admin'; });
+</script>
+</body>
+</html>

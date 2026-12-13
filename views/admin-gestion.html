@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestión · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
+</head>
+<body>
+<header class="barra-top"><div class="in"><a class="marca" href="/admin">PELOTEROS</a><strong>Gestión</strong><span class="espacio"></span><a class="btn btn-2" href="/admin/cuentas">Ojeadores</a><a class="btn btn-2" href="/admin">← Panel</a></div></header>
+<main class="contenido">
+  <p class="mensaje" id="mensaje" role="alert"></p>
+  <section class="caja"><h2>Solicitudes de observación</h2>
+    <p class="nota">Contacta al representante por tus propios medios y registra aquí cada paso. La aplicación no envía mensajes ni cambia jugadores de equipo.</p>
+    <div id="solicitudes"></div>
+  </section>
+  <section class="caja"><h2>Representantes de equipos</h2>
+    <form id="fRep">
+      <label class="campo">Equipo<select name="equipo_id" required></select></label>
+      <label class="campo">Nombre<input name="nombre" maxlength="121" required></label>
+      <label class="campo">Cargo<select name="cargo"><option>Presidente</option><option>Representante autorizado</option></select></label>
+      <label class="campo">Canal de contacto (opcional)<input name="contacto" maxlength="120"></label>
+      <div class="acciones-form"><button class="btn">Agregar representante</button></div>
+    </form>
+    <div id="representantes"></div>
+  </section>
+  <section class="caja"><h2>Temporada simulada</h2>
+    <p id="jornada"></p>
+    <div class="acciones-form"><button class="btn" id="avanzar">Simular siguiente jornada</button><button class="btn btn-peligro" id="reiniciar">Reiniciar temporada</button></div>
+    <p class="mensaje ok" id="simAviso" role="status"></p>
+  </section>
+  <section class="caja"><h2>Parámetros del algoritmo de alertas</h2>
+    <form id="fParam">
+      <label class="campo">Índice mínimo para observar<input type="number" name="observar" min="0" max="99" required></label>
+      <label class="campo">Índice de promesa destacada<input type="number" name="destacada" min="0" max="99" required></label>
+      <label class="campo">Jornadas seguidas para destacarla<input type="number" name="persistencia" min="1" max="10" required></label>
+      <label class="campo">Jornadas para medir progresión<input type="number" name="ventana" min="1" max="10" required></label>
+      <label class="campo">Mejora mínima de rendimiento<input type="number" name="mejora" min="1" max="30" required></label>
+      <div class="acciones-form"><button class="btn">Guardar parámetros</button></div>
+    </form>
+  </section>
+  <section class="caja"><h2>Auditoría reciente</h2><div id="auditoria" class="tabla"></div></section>
+</main>
+<script src="/admin-gestion.js"></script>
+</body>
+</html>

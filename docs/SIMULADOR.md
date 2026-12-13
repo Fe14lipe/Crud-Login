@@ -79,7 +79,7 @@ Con la semilla `demo` (8 equipos, 14 jornadas): 2,6 goles por partido, 41 % de v
 ## Escenario persistente, alertas y comparación
 
 - El mundo simulado se guarda en PostgreSQL (`sim_escenarios`, migración 004) como JSONB, separado de `jugadores` y `equipos`. Avanzar es transaccional: dos peticiones simultáneas simulan una sola jornada.
-- `npm run simular` (una jornada), `npm run simular -- 6`, `npm run simular -- --reiniciar`. Las cuentas de demostración también pueden avanzar desde `/ojeador`; el escenario es compartido entre ellas.
+- `npm run simular` (una jornada), `npm run simular -- 6`, `npm run simular -- --reiniciar`. Desde la aplicación solo el administrador puede avanzar o reiniciar (`/admin/gestion`); tras cada jornada se guardan las alertas de cada ojeador sin duplicados.
 - `services/scouting.js` calcula las alertas desde el historial de evaluaciones (no se guardan, así que no se duplican). Umbrales v1.0.0, elegidos para la demostración y no validados:
   - **Para observar:** índice de 62 o más.
   - **Promesa destacada:** índice de 68 o más, consolidado, en las últimas 3 jornadas.

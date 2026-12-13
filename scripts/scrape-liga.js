@@ -25,12 +25,8 @@ const LIGAPRO = [['Aucas', 'AUC'], ['Barcelona SC', 'BSC'], ['Delfín SC', 'DEL'
   ['Universidad Católica', 'UCA']];
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`; // escapa comillas para SQL
 
-(async () => {
-  // Equipos: "Nombre|SIGLA|Fundado en Mayo 11, 2008"
-  const eq = await bajar('equipos');
-  const equipos = [...eq.matchAll(/\|([^|]+)\|([A-Z]{2,4})\|Fundado en (\w+) (\d+), (\d{4})/g)]
-    .map(([, nombre, sigla, mes, dia, anio]) => ({ nombre, sigla, fundado: `${anio}-${String(MESES[mes]).padStart(2, '0')}-${dia.padStart(2, '0')}` }));
-
+// Tabla de posiciones y goleadores actuales (también lo usa scripts/importar-partidos.js)
+async function leerTablas() {
   // Posiciones: dos tablas (Segunda y Primera etapa) con 10 columnas numéricas por equipo
   const pos = await bajar('tabla-posiciones');
   const filas = [];
@@ -50,9 +46,20 @@ const q = (s) => `'${String(s).replace(/'/g, "''")}'`; // escapa comillas para S
   const goleadores = [...gol.matchAll(/Nº\d+\|([^|]+)\|Cod\. (\d+)\|([^|]+)\|(?:\*FOR\|)?(\d+)\|goles/g)]
     .map(([, equipo, codigo, nombre, goles]) => ({ equipo, codigo, nombre, goles }));
 
-  if (equipos.length < 10 || filas.length < 20 || goleadores.length < 15) {
-    throw new Error(`Parseo incompleto: ${equipos.length} equipos, ${filas.length} filas, ${goleadores.length} goleadores (¿cambió el sitio?)`);
+  if (filas.length < 20 || goleadores.length < 15) {
+    throw new Error(`Parseo incompleto: ${filas.length} filas, ${goleadores.length} goleadores (¿cambió el sitio?)`);
   }
+  return { posiciones: filas, goleadores };
+}
+
+async function generarSql() {
+  // Equipos: "Nombre|SIGLA|Fundado en Mayo 11, 2008"
+  const eq = await bajar('equipos');
+  const equipos = [...eq.matchAll(/\|([^|]+)\|([A-Z]{2,4})\|Fundado en (\w+) (\d+), (\d{4})/g)]
+    .map(([, nombre, sigla, mes, dia, anio]) => ({ nombre, sigla, fundado: `${anio}-${String(MESES[mes]).padStart(2, '0')}-${dia.padStart(2, '0')}` }));
+  if (equipos.length < 10) throw new Error(`Parseo incompleto: ${equipos.length} equipos (¿cambió el sitio?)`);
+  const { posiciones: filas, goleadores } = await leerTablas();
+
   // Equipos que ya no están en la categoría (p. ej. de la primera etapa) se omiten
   const nombres = new Set(equipos.map((e) => e.nombre));
   const omitidos = new Set();
@@ -108,4 +115,7 @@ ${goleadoresOk.map((g) => `  (${g.codigo}, ${q(g.nombre)}, ${eid(g.equipo)}, ${g
 `;
   fs.writeFileSync(path.join(__dirname, '..', 'db', 'liga.sql'), sql);
   console.log(`OK: ${equipos.length} equipos, ${posiciones.length} filas de posiciones, ${goleadoresOk.length} goleadores -> db/liga.sql`);
-})().catch((e) => { console.error(e.message); process.exit(1); });
+}
+
+module.exports = { leerTablas };
+if (require.main === module) generarSql().catch((e) => { console.error(e.message); process.exit(1); });

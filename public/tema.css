@@ -1,0 +1,85 @@
+/* Identidad de Peloteros: un solo lugar para colores, tipografía, espaciado y componentes. */
+:root {
+  --fondo: #071525;
+  --superficie: #102338;
+  --superficie-2: #18324b;
+  --acento: #c4f000;
+  --sobre-acento: #071525;
+  --texto: #f5f7fa;
+  --suave: #b8c5d3;
+  --borde: #304a64;
+  --error: #ff8a8a;
+  --aviso: #ffc857;
+  --exito: #5ee0a0;
+  --info: #7cc4ff;
+  --radio: 14px;
+  --sombra: 0 10px 30px rgba(0, 0, 0, .35);
+  --fuente: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark; /* controles nativos (fecha, select, casillas) en oscuro */
+  accent-color: #c4f000;
+}
+* { box-sizing: border-box; }
+body { font-family: var(--fuente); background: var(--fondo); color: var(--texto); margin: 0; line-height: 1.45; }
+a { color: var(--acento); }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+::placeholder { color: #8fa3b8; }
+[hidden] { display: none !important; }
+
+input, select, textarea { font: inherit; color: var(--texto); background: var(--superficie-2); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; }
+button { font: inherit; cursor: pointer; }
+.btn { display: inline-block; background: var(--acento); color: var(--sobre-acento); border: 1px solid var(--acento); border-radius: 8px; padding: 10px 16px; font-weight: 700; text-decoration: none; }
+.btn:hover { filter: brightness(1.08); }
+.btn-2 { background: transparent; color: var(--texto); border-color: var(--borde); font-weight: 600; }
+.btn-peligro { background: transparent; color: var(--error); border-color: var(--error); }
+button:disabled { opacity: .6; cursor: wait; }
+
+/* ---------- Tarjeta de formulario (acceso, registro, recuperación) ---------- */
+.centrado { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.tarjeta { width: 100%; max-width: 440px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); padding: 28px; }
+.tarjeta h1 { margin: 0 0 4px; font-size: 24px; }
+.marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-style: italic; letter-spacing: .5px; color: var(--texto); text-decoration: none; margin-bottom: 18px; }
+.marca::before { content: ''; width: 5px; height: 22px; background: var(--acento); transform: skewX(-18deg); }
+.sub { color: var(--suave); margin: 0 0 16px; font-size: 14px; }
+.campo { display: block; margin-top: 12px; font-size: 13px; color: var(--suave); }
+.campo input, .campo select, .campo textarea { display: block; width: 100%; margin-top: 4px; font-size: 15px; }
+.campo [aria-invalid="true"] { border-color: var(--error); }
+.error-campo { display: block; color: var(--error); font-size: 12px; margin-top: 4px; }
+.casilla { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 13px; color: var(--suave); }
+.casillas { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.casillas .casilla { margin-top: 8px; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { padding: 0; font-weight: 700; margin-bottom: 4px; }
+.ver-clave { background: none; border: 0; color: var(--acento); font-size: 12px; padding: 4px 0; }
+.acciones-form { display: flex; gap: 10px; margin-top: 20px; }
+.acciones-form .btn { flex: 1; }
+.mensaje { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: var(--error); }
+.mensaje.ok { color: var(--exito); }
+.enlaces { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; text-align: center; font-size: 14px; }
+.pasos { display: flex; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+.pasos li { flex: 1; border-top: 3px solid var(--borde); padding-top: 6px; font-size: 12px; color: var(--suave); }
+.pasos li.activo { border-color: var(--acento); color: var(--texto); font-weight: 700; }
+.aviso { background: rgba(255, 200, 87, .12); border: 1px solid var(--aviso); color: var(--texto); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+
+/* ---------- Paneles ---------- */
+.barra-top { background: var(--superficie); border-bottom: 1px solid var(--borde); }
+.barra-top .in { max-width: 1000px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.barra-top .marca { margin: 0; }
+.espacio { margin-left: auto; }
+.contenido { max-width: 1000px; margin: 0 auto; padding: 22px 20px 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.caja { min-width: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; }
+.caja h2 { margin: 0 0 12px; font-size: 19px; }
+.nota { color: var(--suave); font-size: 13px; }
+.estado { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; border: 1px solid currentColor; }
+.estado.aprobada, .estado.verificado { color: var(--exito); }
+.estado.pendiente, .estado.sin_verificar { color: var(--aviso); }
+.estado.rechazada, .estado.rechazado, .estado.suspendido { color: var(--error); }
+
+/* ---------- Listas y tablas compartidas (portal, ojeador, administración) ---------- */
+.tabla { overflow-x: auto; }
+.tabla table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabla th, .tabla td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); }
+.tabla th { color: var(--suave); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.enlace { background: none; border: 0; padding: 0; color: var(--acento); text-decoration: underline; font: inherit; }
+.item { border-top: 1px solid var(--borde); padding: 12px 0; font-size: 14px; overflow-wrap: anywhere; }
+.item > div { color: var(--suave); font-size: 13px; }
+.item .botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }

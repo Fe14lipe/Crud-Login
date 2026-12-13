@@ -1,0 +1,91 @@
+// CONTROLLER del portal público (sin sesión). Cada respuesta se arma campo por campo: lo privado nunca sale del servidor.
+const Publico = require('../models/publico');
+const Sim = require('../models/simulacion');
+const Liga = require('../models/liga');
+const { resumen } = require('../services/simulador');
+const config = require('../config/liga');
+
+const idValido = (v) => (/^\d{1,9}$/.test(String(v)) ? Number(v) : null);
+const GRUPO = { POR: 'Arquero', DEF: 'Defensa', DFC: 'Defensa', LD: 'Defensa', LI: 'Defensa', MED: 'Mediocampista', MCD: 'Mediocampista', MC: 'Mediocampista', MCO: 'Mediocampista', DEL: 'Delantero', ED: 'Delantero', EI: 'Delantero', DC: 'Delantero' };
+
+// Ficha pública: nombre, equipo, posición y goles publicados por la liga. La edad solo si es de un adulto.
+const ficha = (j) => ({
+  id: j.id, nombre: j.nombre, equipo_id: j.equipo_id, equipo: j.equipo, logo: j.logo ?? null, posicion: GRUPO[j.posicion] ?? j.posicion,
+  goles: j.goles, edad: j.edad >= 18 ? j.edad : null, nombre_por_confirmar: j.revisar,
+  origen: j.origen === 'importado' ? 'Nómina de la liga' : j.origen === 'demostracion' ? 'Datos de demostración' : 'Registrado por la administración',
+});
+
+exports.torneo = async (req, res) => {
+  const [equipos, posiciones, goleadores, partidos, totales] = await Promise.all([Publico.equipos(), Liga.posiciones('Segunda Etapa'), Liga.goleadores(), Publico.partidos(), Publico.totales()]);
+  res.json({ liga: 'Liga Deportiva Barrial Pomasqui', categoria: 'Máxima', etapa: 'Segunda Etapa', equipos, posiciones, partidos, totales,
+    goleadores: goleadores.map((g) => ({ nombre: g.nombre, jugador_id: g.jugador_id, equipo: g.equipo, equipo_id: g.equipo_id, logo: g.logo, goles: g.goles })) });
+};
+
+exports.equipo = async (req, res) => {
+  const id = idValido(req.params.id);
+  const equipo = id && await Publico.equipo(id);
+  if (!equipo) return res.status(404).json({ error: 'El equipo no existe' });
+  res.json({ ...equipo, plantilla: (await Publico.plantilla(id)).map(ficha) });
+};
+
+exports.jugador = async (req, res) => {
+  const id = idValido(req.params.id);
+  const j = id && await Publico.jugador(id);
+  if (!j) return res.status(404).json({ error: 'El jugador no existe' });
+  const t = (await Publico.totales()).find((x) => x.jugador_id === j.id);
+  res.json({ ...ficha(j), fichas: t ? { partidos: t.partidos, goles: t.goles, amarillas: t.amarillas, rojas: t.rojas } : null });
+};
+
+// Ficha de un partido real: quién figuró y qué hizo, según la vocalía publicada
+exports.partidoReal = async (req, res) => {
+  const id = idValido(req.params.id);
+  const p = id && await Publico.partido(id);
+  if (!p) return res.status(404).json({ error: 'El partido no existe' });
+  const jugadores = await Publico.participaciones(id);
+  res.json({ ...p, plantillas: [p.local_id, p.visita_id].map((eq) => jugadores.filter((j) => j.equipo_id === eq)
+    .map(({ nombre, jugador_id: jugadorId, goles, amarillas, rojas }) => ({ nombre, jugador_id: jugadorId, goles, amarillas, rojas }))) });
+};
+
+// Temporada SIMULADA (equipos y jugadores ficticios): solo lo observable; nunca `interno`, nacimiento ni evaluaciones
+exports.simulacion = async (req, res) => {
+  const e = await Sim.cargar();
+  const base = { etiqueta: config.etiquetaSimulado, liga: config.nombre };
+  if (!e) return res.json({ ...base, jornada: 0, total: 0, equipos: [], calendario: [], clasificacion: [], estadisticas: [], sancionados: [] });
+  const m = e.mundo;
+  const equipo = new Map(m.equipos.map((x) => [x.id, x.nombre]));
+  const jugado = new Map(m.partidos.map((p) => [`${p.jornada}|${p.local}`, p]));
+  res.json({
+    ...base, jornada: e.jornada, total: m.calendario.length,
+    equipos: m.equipos.map(({ id, nombre }) => ({ id, nombre })),
+    // Suspensiones pendientes para la próxima jornada: es un hecho público de la liga simulada
+    sancionados: m.jugadores.filter((j) => j.interno.sancion > 0).map((j) => ({ id: j.id, nombre: j.nombre, equipo: equipo.get(j.equipo_id), partidos: j.interno.sancion })),
+    estado: e.jornada === 0 ? 'Por empezar' : e.jornada >= m.calendario.length ? 'Terminada' : 'En curso',
+    calendario: m.calendario.map((j) => ({ jornada: j.numero, fecha: j.fecha, partidos: j.partidos.map((p, i) => {
+      const r = jugado.get(`${j.numero}|${p.local}`);
+      return { indice: i, local_id: p.local, visita_id: p.visita, local: equipo.get(p.local), visita: equipo.get(p.visita), marcador: r ? [r.goles_local, r.goles_visita] : null };
+    }) })),
+    clasificacion: e.jornada ? resumen(m).clasificacion : [],
+    estadisticas: e.jornada ? m.jugadores.map((j) => {
+      const s = m.estadisticas[j.id];
+      return { id: j.id, nombre: j.nombre, equipo_id: j.equipo_id, equipo: equipo.get(j.equipo_id), posicion: GRUPO[j.posicion] ?? j.posicion,
+        pj: s.pj, minutos: s.minutos, goles: s.goles, asistencias: s.asistencias, amarillas: s.amarillas, rojas: s.rojas };
+    }) : [],
+  });
+};
+
+exports.partido = async (req, res) => {
+  const jornada = idValido(req.params.jornada), indice = idValido(req.params.indice);
+  const e = await Sim.cargar();
+  const cruce = e && jornada && indice !== null && e.mundo.calendario[jornada - 1]?.partidos[indice];
+  const p = cruce && e.mundo.partidos.find((x) => x.jornada === jornada && x.local === cruce.local);
+  if (!p) return res.status(404).json({ error: 'Ese partido todavía no se ha jugado' });
+  const equipo = new Map(e.mundo.equipos.map((x) => [x.id, x.nombre]));
+  const nombre = new Map(e.mundo.jugadores.map((j) => [j.id, j.nombre]));
+  res.json({
+    etiqueta: config.etiquetaSimulado, jornada, fecha: p.fecha, local: equipo.get(p.local), visita: equipo.get(p.visita), marcador: [p.goles_local, p.goles_visita],
+    eventos: p.eventos.map((ev) => ({ minuto: ev.minuto, tipo: ev.tipo, equipo: equipo.get(ev.equipo),
+      jugador: nombre.get(ev.jugador ?? ev.sale), asistente: nombre.get(ev.asistente) ?? null, entra: nombre.get(ev.entra) ?? null })),
+    participaciones: p.participaciones.map((x) => ({ equipo: equipo.get(x.equipo_id), jugador: nombre.get(x.jugador_id), titular: x.titular, minutos: x.minutos,
+      goles: x.goles, asistencias: x.asistencias, amarillas: x.amarillas, rojas: x.rojas })),
+  });
+};

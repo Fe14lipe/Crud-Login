@@ -28,27 +28,38 @@ const prod = process.env.NODE_ENV === 'production';
 if (prod) app.set('trust proxy', 1); // detrás del proxy HTTPS de Render
 app.use(session({ secret: SESSION_SECRET, resave: false, saveUninitialized: false, cookie: { httpOnly: true, sameSite: 'lax', secure: prod } }));
 
+app.use(require('./middleware/vigencia'));
+
 // Protege rutas: sin sesión -> 401 (API) o redirige al login (páginas)
 const requireAuth = (req, res, next) => {
   if (req.session.user) return next();
   if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'No autenticado' });
-  res.redirect('/login.html');
+  res.redirect('/admin/login');
 };
 
 // Auth 
-app.post('/api/login', (req, res) => {
-  const { username, password } = req.body;
-  const user = users.find((u) => u.username === username && u.password === md5(password || ''));
-  if (!user) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
-  req.session.user = user.username;
-  res.json({ ok: true });
+const limiteAdmin = require('./middleware/limiteIntentos').crearLimitador({ max: 5, ventanaMs: 15 * 60 * 1000 });
+app.post('/api/login', require('./middleware/origen').verificarOrigen, (req, res, next) => {
+  const username = String(req.body.username ?? ''), password = String(req.body.password ?? '');
+  const llave = `${req.ip}|${username}`;
+  if (limiteAdmin.bloqueado(llave)) return res.status(429).json({ error: 'Demasiados intentos. Intenta de nuevo en unos minutos' });
+  const user = users.find((u) => u.username === username && u.password === md5(password));
+  if (!user) { limiteAdmin.fallo(llave); return res.status(401).json({ error: 'Usuario o contraseña incorrectos' }); }
+  limiteAdmin.exito(llave);
+  req.session.regenerate((e) => { // id de sesión nuevo: evita fijación de sesión y no arrastra datos de otra cuenta
+    if (e) return next(e);
+    req.session.user = user.username;
+    res.json({ ok: true });
+  });
 });
 
 app.post('/api/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
 
 // Cuentas con roles (jugador / ojeador / admin): ver routes/cuentas.js y middleware/
 app.use('/api', require('./middleware/origen').verificarOrigen);
+app.use('/api', require('./routes/publico')); // portal del torneo, sin sesión
 app.use('/api', require('./routes/cuentas'));
+app.use('/api', require('./routes/gestion'));
 app.use('/api', require('./routes/ojeadores'));
 
 // CRUD protegido (Express 4 no captura errores async: wrap -> 500 en vez de caer el servidor)
@@ -89,11 +100,8 @@ app.post('/api/convocatorias/:id/invitar', requireAuth, wrap(Convocatorias.invit
 app.post('/api/postulaciones/:id/estado', requireAuth, wrap(Convocatorias.avanzar));
 
 // VIEWS
-app.get('/ojeador', (req, res) => (req.session.uid && req.session.rol === 'ojeador'
-  ? res.sendFile(path.join(__dirname, 'views', 'ojeador.html')) : res.redirect('/login.html')));
-app.get('/', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'views', 'index.html')));
-app.get('/index.html', requireAuth, (req, res) => res.redirect('/'));
-app.use(express.static(path.join(__dirname, 'public'), { index: false })); // solo login.html es público
+app.use(require('./routes/paginas'));
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 // Las tablas del core se crean solas al arrancar (el script no borra nada y se puede repetir)
 require('./models/db')
@@ -102,7 +110,8 @@ require('./models/db')
 
 // Manejo central de errores: nunca se filtra el detalle interno al cliente
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
-  console.error(err);
+  // un JSON mal formado trae el cuerpo dentro del error (podría incluir una contraseña): no se registra
+  if (err.type !== 'entity.parse.failed') console.error(err);
   if (res.headersSent) return next(err);
   res.status(err.type === 'entity.parse.failed' ? 400 : 500).json({ error: err.type === 'entity.parse.failed' ? 'JSON inválido' : 'Error del servidor' });
 });

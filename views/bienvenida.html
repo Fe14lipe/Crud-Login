@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peloteros · El próximo talento empieza aquí</title>
+  <link rel="stylesheet" href="/tema.css">
+  <style>
+    .portada { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 32px; padding: 20px clamp(16px, 4vw, 56px) 32px;
+      background: linear-gradient(90deg, rgba(7,21,37,.15) 0 40%, rgba(7,21,37,.75) 72%, var(--fondo)), var(--fondo) url('/img/bienvenida.jpg') left center / cover no-repeat; }
+    .cabecera { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .cabecera .marca { margin: 0; font-size: 22px; }
+    .cabecera button { background: none; border: 0; color: var(--texto); font-weight: 600; padding: 6px 10px; text-shadow: 0 1px 6px #000; }
+    .lema { align-self: start; padding: clamp(12px, 4vh, 40px) 0 0 18px; border-left: 6px solid var(--acento); margin-top: 24px; max-width: 520px; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
+    .lema h1 { margin: 0; font-size: clamp(30px, 4.4vw, 58px); line-height: 1.05; font-style: italic; }
+    .lema h1 em { color: var(--acento); }
+    .lema p { font-size: clamp(15px, 1.4vw, 19px); margin: 14px 0 0; }
+    .panel-acceso { align-self: center; justify-self: end; width: 100%; max-width: 540px; background: rgba(16,35,56,.94); border: 1px solid var(--borde); border-radius: 18px; box-shadow: var(--sombra); padding: clamp(18px, 2.5vw, 32px); text-align: center; }
+    .panel-acceso h2 { margin: 0; font-size: clamp(22px, 2.4vw, 30px); }
+    .opcion { display: grid; grid-template-columns: 56px 1fr 24px; gap: 16px; align-items: center; text-align: left; margin-top: 16px; padding: 20px; border-radius: var(--radio); border: 1px solid var(--borde); background: var(--superficie-2); color: var(--texto); text-decoration: none; }
+    .opcion:hover, .opcion:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+    .opcion svg { width: 56px; height: 40px; color: var(--acento); }
+    .opcion strong { display: block; font-size: 21px; }
+    .opcion span { color: var(--suave); font-size: 14px; }
+    .opcion i { font-style: normal; font-size: 22px; }
+    dialog { background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--radio); max-width: 460px; padding: 24px; }
+    dialog::backdrop { background: rgba(3,10,18,.8); }
+    @media (max-width: 860px) {
+      /* la foto pasa arriba, encuadrada para que se vean el niño y el número 10 */
+      .portada { display: block; padding: 0 0 28px; background: var(--fondo); }
+      .cabecera { position: absolute; left: 0; right: 0; top: 0; padding: 14px 16px; }
+      .cabecera .marca { font-size: 18px; }
+      .cabecera nav { display: flex; }
+      .cabecera button { font-size: 13px; white-space: nowrap; padding: 6px; }
+      .lema { margin: 0; border: 0; max-width: none; min-height: 440px; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 18px 8px;
+        background: linear-gradient(180deg, transparent 55%, var(--fondo)), url('/img/bienvenida.jpg') 17% top / cover no-repeat; }
+      .panel-acceso { display: block; margin: 8px auto 0; width: calc(100% - 24px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="portada">
+    <header class="cabecera">
+      <span class="marca" id="logo">PELOTEROS</span>
+      <nav><button type="button" data-abre="como">Cómo funciona</button><button type="button" data-abre="ayuda">Ayuda</button></nav>
+    </header>
+    <section class="lema">
+      <h1>El próximo talento empieza <em>aquí.</em></h1>
+      <p>Conectamos el fútbol barrial con nuevas oportunidades.</p>
+    </section>
+    <section class="panel-acceso">
+      <h2>Bienvenido a Peloteros</h2>
+      <p class="sub">Vive el torneo y descubre el próximo talento</p>
+      <a class="opcion" href="/torneo">
+        <svg viewBox="0 0 56 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><circle cx="28" cy="20" r="17"/><path d="M28 12l8 6-3 9H23l-3-9zM28 12V3M36 18l8-3M33 27l5 7M23 27l-5 7M20 18l-8-3"/></svg>
+        <div><strong>Explorar el torneo</strong><span>Conoce los equipos, jugadores, resultados y estadísticas.</span></div><i aria-hidden="true">→</i>
+      </a>
+      <a class="opcion" href="/ojeador/acceso">
+        <svg viewBox="0 0 56 40" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="13" cy="27" r="10"/><circle cx="43" cy="27" r="10"/><path d="M23 24h10M5 22l7-18h9l2 20M51 22L44 4h-9l-2 20"/></svg>
+        <div><strong>Soy ojeador</strong><span>Accede a informes, sigue talentos y descubre nuevas promesas.</span></div><i aria-hidden="true">→</i>
+      </a>
+    </section>
+  </main>
+
+  <dialog id="como">
+    <h2>Cómo funciona</h2>
+    <p>El torneo se consulta sin cuenta: equipos, plantillas, tabla, goleadores y la temporada simulada.</p>
+    <p>El ojeador solicita una cuenta; tras la aprobación consulta informes, recibe alertas y pide observar jugadores.</p>
+    <form method="dialog"><button class="btn">Entendido</button></form>
+  </dialog>
+  <dialog id="ayuda">
+    <h2>Ayuda</h2>
+    <p>¿Olvidaste tu contraseña? <a href="/recuperar">Recupérala aquí</a>.</p>
+    <p>Si un dato de un jugador está mal, comunícate con la administración de la liga.</p>
+    <p><a href="/terminos">Términos y privacidad</a></p>
+    <form method="dialog"><button class="btn">Cerrar</button></form>
+  </dialog>
+  <script>
+    // Atajo opcional: cuatro clics seguidos en el logo abren el acceso de administración. No inicia sesión ni salta la contraseña.
+    let clics = [];
+    const logo = document.getElementById('logo');
+    logo.style.userSelect = 'none';
+    logo.addEventListener('click', () => {
+      const ahora = Date.now();
+      clics = [...clics.filter((t) => ahora - t < 1500), ahora];
+      if (clics.length < 4) return;
+      clics = [];
+      const pestana = window.open('/admin/login', '_blank');
+      if (pestana) pestana.opener = null; else location.href = '/admin/login';
+    });
+    document.querySelectorAll('[data-abre]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.abre).showModal()));
+  </script>
+</body>
+</html>

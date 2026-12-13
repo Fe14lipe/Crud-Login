@@ -35,9 +35,11 @@ El proyecto crece por etapas (plan completo, brechas y supuestos en [`docs/PLAN.
 
 | Implementado y probado | Falta |
 |---|---|
-| **Etapa 1:** cuentas de jugador, ojeador y administrador; contraseñas con `scrypt`; autorización por rol y por propiedad; verificación de ojeadores; vínculo cuenta–jugador con revisión; auditoría; límite de intentos; defensa CSRF; migraciones. | Pantallas de registro e inicio de sesión por rol (la página de login actual sigue siendo la del administrador único). |
-| **Motor de talento** ([`docs/ALGORITMO.md`](docs/ALGORITMO.md)): rendimiento, índice de promesa, potencial con rango, confianza, muestras pequeñas, datos faltantes, método base vs propuesto. | Alimentarlo desde partidos guardados. |
-| Pruebas: `npm test` (36 pruebas, sin dependencias nuevas). | Temporadas, calendario, simulador, comparador, alertas, procesos de scouting completos, importación CSV. |
+| Portal público del torneo, panel del ojeador (informes, alertas, observaciones) y gestión del administrador ([`docs/CUENTAS.md`](docs/CUENTAS.md)). | Importación CSV desde la aplicación, envío real de correos. |
+| Nómina importada, 16 ojeadores ficticios y panel `/ojeador` (búsqueda, seguimiento, preferencias). | Invitaciones y comparación desde el panel del ojeador sobre la liga real (no hay estadísticas). |
+| Simulación persistente con alertas, comparación y evolución ([`docs/SIMULADOR.md`](docs/SIMULADOR.md)). | Escenarios preparados, importación CSV desde la aplicación, rediseño visual. |
+
+Pruebas: `npm test`.
 
 ```bash
 npm test                 # pruebas
@@ -54,7 +56,8 @@ Las cuentas `*@peloteros.demo` son de demostración: no uses esas claves en prod
 
 - **Login y logout** con sesión por cookie.
 - **Rutas protegidas:** la página principal y la API responden solo a usuarios autenticados.
-  - Páginas: redirigen a `/login.html`.
+  - Páginas: `/` sin sesión muestra la bienvenida (*Explorar el torneo* → `/torneo`, sin cuenta / *Soy ojeador* → `/ojeador/acceso`). Los futbolistas no tienen cuenta.
+  - Administración: acceso aparte en `/admin/login`, panel en `/admin`.
   - API: responden `401 No autenticado`.
 - **CRUD de streams:** crear, leer, actualizar y eliminar partidos (título, país, liga, estado y URL de transmisión).
 - **Interfaz "Peloteros":** red social de fútbol barrial con perfil, tarjetas doradas de jugadores, publicaciones con marcador, buscador y menú lateral.
@@ -73,12 +76,14 @@ Las cuentas `*@peloteros.demo` son de demostración: no uses esas claves en prod
 - **Contraseña encriptada** con hash MD5.
 - **Credenciales fuera del código:** se configuran en un archivo `.env` que no se sube a Git.
 
+Registro, verificación de correo, recuperación de contraseña y cuentas de prueba: [docs/CUENTAS.md](docs/CUENTAS.md).
+
 ## Arquitectura MVC
 
 | Componente | Archivo | Responsabilidad |
 |-----------|---------|-----------------|
 | **Model** | `models/` (jugadores, convocatorias, streams, liga, social) | Conexión y consultas SQL parametrizadas (PostgreSQL) |
-| **View** | `views/index.html` y `public/login.html` | Interfaz (HTML + CSS + JS) |
+| **View** | `views/` | Interfaz (HTML + CSS + JS) |
 | **Controller** | `controllers/`, `server.js` | Validación, lógica del CRUD, rutas y autenticación |
 
 La vista y el servidor se comunican con **JSON** mediante la **Fetch API**.
@@ -116,6 +121,14 @@ cp .env.example .env
 
 4. Completar `.env` con tu usuario, el **hash MD5** de tu contraseña, un secreto de sesión y los datos de conexión a PostgreSQL (`DB_*`). Los comandos para generar el hash y el secreto están dentro de `.env.example`.
 
+   Después, crea las tablas de cuentas, nómina, ojeadores y simulación (imprescindible: sin esto la aplicación no funciona):
+
+```bash
+npm run migrate
+```
+
+   Datos opcionales: `npm run importar:nomina -- --reemplazar-demostracion` (requiere `datos-reales/jugadores.csv`, que no está en Git), `npm run seed:ojeadores` y `npm run simular`. Si vuelves a ejecutar `db/peloteros.sql`, ejecuta `npm run migrate -- --reaplicar`.
+
 5. Iniciar el servidor:
 
 ```bash
@@ -130,7 +143,7 @@ npm start
 
 1. Subir el repositorio a GitHub.
 2. En [Render](https://render.com): **New → PostgreSQL** (plan gratuito). Copiar la *External Database URL*.
-3. Cargar los datos desde pgAdmin: *Register → Server* con los datos de la base de Render (SSL en *require*) y ejecutar `db/schema.sql`, `db/liga.sql` y `db/peloteros.sql` en ese orden (las tablas del core se crean solas al arrancar).
+3. Cargar los datos desde pgAdmin: *Register → Server* con los datos de la base de Render (SSL en *require*) y ejecutar `db/schema.sql`, `db/liga.sql` y `db/peloteros.sql` en ese orden (las tablas del core se crean solas al arrancar). Luego, desde tu equipo y con `DATABASE_URL` apuntando a la base de Render, ejecutar `npm run migrate` (imprescindible). Para cuentas de demostración hay que definir `DEMO_PASSWORD`.
 4. **New → Web Service**, conectar el repositorio y configurar:
    - Build Command: `npm install`
    - Start Command: `npm start`
@@ -199,7 +212,8 @@ Crud-Login/
 ├── db/migracion-solo-ecuador.sql  # Para bases ya creadas: deja solo Ecuador (LigaPro + liga barrial)
 ├── scripts/scrape-liga.js  # Descarga los datos de la liga y genera db/liga.sql
 ├── views/index.html   # Vista protegida (CRUD)
-├── public/login.html  # Vista pública (login)
+├── views/bienvenida.html, torneo.html, acceso.html, ojeador.html, admin-login.html, admin-gestion.html
+├── routes/paginas.js  # Rutas de páginas y control por rol
 ├── .env.example       # Plantilla de configuración (sin datos reales)
 ├── package.json
 └── README.md

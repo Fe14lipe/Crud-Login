@@ -6,3 +6,6 @@ node_modules/
 *.docx
 ~$*
 datos-reales/
+
+# Buzón de correo de desarrollo (contiene enlaces de un solo uso)
+correo-local/

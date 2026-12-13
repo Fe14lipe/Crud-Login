@@ -4,44 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panel del ojeador · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
   <style>
-    :root { --verde: #123f2f; --verde2: #1d5a42; --oro: #d9b45f; --crema: #f2f5ee; --borde: #e0e6dc; --texto: #1f3a2e; --suave: #4a5e52; --rojo: #c0282d; }
+    :root { --verde: var(--fondo); --verde2: var(--superficie-2); --oro: var(--acento); --crema: var(--fondo); --rojo: var(--error); }
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--crema); color: var(--texto); margin: 0; font-size: 14px; }
-    header { background: #fff; border-bottom: 1px solid var(--borde); }
+    header { background: var(--superficie); border-bottom: 1px solid var(--borde); }
     .in { max-width: 1000px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .logo { font-size: 26px; font-weight: 800; color: var(--verde); letter-spacing: -1px; }
-    .logo b { color: #a07a1c; }
-    .demo { background: var(--oro); color: var(--verde); padding: 5px 11px; border-radius: 6px; font-weight: 800; font-size: 12px; }
+    .logo { font-size: 26px; font-weight: 800; color: var(--texto); font-style: italic; letter-spacing: -1px; }
+    .logo b { color: var(--acento); }
+    .demo { background: var(--acento); color: var(--sobre-acento); padding: 5px 11px; border-radius: 6px; font-weight: 800; font-size: 12px; }
     .espacio { margin-left: auto; }
-    main { max-width: 1000px; margin: 0 auto; padding: 22px 24px 60px; display: grid; gap: 18px; }
-    .box { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 18px; }
+    main { max-width: 1000px; margin: 0 auto; padding: 22px 24px 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .box { min-width: 0; overflow-x: auto; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 18px; }
     h2 { margin: 0 0 12px; font-size: 20px; }
     .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 20px; }
     .datos div span { display: block; color: var(--suave); font-size: 12px; }
     .nota { color: var(--suave); font-size: 12px; margin: 10px 0 0; }
-    .aviso { background: #fff4d6; border: 1px solid #ecd28a; border-radius: 10px; padding: 12px 14px; }
-    .estado { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e6efe3; color: var(--verde2); }
-    .estado.pendiente { background: #fff4d6; color: #7a5a00; }
+    .aviso { background: rgba(255,200,87,.12); border: 1px solid var(--aviso); border-radius: 10px; padding: 12px 14px; }
+    .estado { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--superficie-2); color: var(--exito); }
+    .estado.pendiente { color: var(--aviso); }
     form.fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     label.chk { display: flex; gap: 6px; align-items: center; }
-    input, select { padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background: #fff; }
+    input, select { padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background: var(--superficie-2); color: var(--texto); }
     input[type=number] { width: 90px; }
-    button { font: inherit; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--verde2); color: #fff; }
+    button { font: inherit; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--acento); color: var(--sobre-acento); font-weight: 700; }
     button.linea { background: none; border: 1px solid var(--borde); color: var(--texto); }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
     th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); }
     th { color: var(--suave); font-size: 12px; font-weight: 600; }
     .err { color: var(--rojo); min-height: 18px; margin: 6px 0 0; }
-    .ok { color: var(--verde2); }
+    .ok { color: var(--exito); }
     .sin { color: var(--suave); font-style: italic; }
     h3 { margin: 18px 0 6px; font-size: 16px; }
     .demo { vertical-align: middle; margin-left: 6px; }
     .alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
     .alertas .nota { margin: 0; }
-    .t { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; background: #e6efe3; }
-    .t.promesa_destacada { background: var(--oro); }
-    .enlace { background: none; border: 0; padding: 0; color: var(--verde2); text-decoration: underline; }
+    .t { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; background: var(--superficie-2); }
+    .t.promesa_destacada { background: var(--acento); color: var(--sobre-acento); }
+    .enlace { background: none; border: 0; padding: 0; color: var(--acento); text-decoration: underline; font-weight: 400; }
     .detalle { background: var(--crema); border-radius: 10px; padding: 4px 14px; overflow-x: auto; }
     #simCuerpo { overflow-x: auto; }
     details { margin-top: 14px; } summary { cursor: pointer; font-weight: 600; }
@@ -54,6 +55,7 @@
   <span class="logo">Peloteros<b>.</b></span>
   <span class="demo" id="etiqueta" hidden>Ojeador ficticio — cuenta de demostración</span>
   <span class="espacio"></span>
+  <a href="/torneo" style="color:var(--acento)">Torneo</a>
   <span id="quien"></span>
   <button class="linea" id="salir">Cerrar sesión</button>
 </div></header>
@@ -61,11 +63,35 @@
 <main>
   <section class="box" id="perfil"><h2>Mi perfil</h2><p class="nota">Cargando…</p></section>
 
+  <section class="box" id="bAlertas" hidden>
+    <h2>Alertas de talento <span class="demo">Temporada simulada (ficticia)</span></h2>
+    <p id="alResumen" role="status"></p>
+    <div id="alertas"></div>
+  </section>
+
+  <section class="box" id="informe" hidden tabindex="-1"></section>
+
+  <section class="box" id="bSolicitar" hidden>
+    <h2>Solicitar observación a un equipo</h2>
+    <p class="nota">La solicitud la gestiona la administración con el presidente o representante. Aquí no se envían correos ni mensajes.</p>
+    <form id="fSol">
+      <label class="campo">Origen<select name="ambito"><option value="real">Liga real</option><option value="sim">Temporada simulada</option></select></label>
+      <label class="campo">Equipo<select name="equipo_id" required></select></label>
+      <fieldset class="casillas" style="max-height:180px;overflow:auto"><legend class="nota">Jugadores de interés (hasta 10)</legend><div id="solJugadores" class="casillas" name="jugadores"></div></fieldset>
+      <label class="campo">Motivo<input name="motivo" maxlength="200" required></label>
+      <label class="campo">Fecha propuesta de observación<input name="fecha" type="date" required></label>
+      <label class="campo">Mensaje<textarea name="mensaje" maxlength="600" rows="3"></textarea></label>
+      <div class="acciones-form"><button class="btn" type="submit">Registrar solicitud</button></div>
+      <p class="mensaje" role="status"></p>
+    </form>
+    <h3>Mis solicitudes</h3>
+    <div id="solicitudes"></div>
+  </section>
+
   <section class="box" id="bSim" hidden>
     <h2>Escenario de demostración <span class="demo">Datos simulados (ficticios)</span></h2>
     <p id="simEstado" class="nota"></p>
     <div class="fila" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">
-      <button id="simAvanzar" hidden>Simular siguiente jornada</button>
       <select id="simFiltro" aria-label="Qué jugadores mostrar"><option value="pref">Según mis preferencias</option><option value="sigo">Los que sigo</option><option value="todos">Todos</option></select>
       <button class="linea" id="simComparar">Comparar dos marcados</button>
     </div>
@@ -96,6 +122,7 @@
       <select id="equipo"><option value="">Todos los equipos</option></select>
       <select id="grupo"><option value="">Todas las posiciones</option><option value="POR">Arqueros</option><option value="DEF">Defensas</option><option value="MED">Mediocampistas</option><option value="DEL">Delanteros</option></select>
       <button>Buscar</button>
+      <button type="button" class="linea" id="compararReal">Comparar dos marcados</button>
     </form>
     <p class="err" id="errBuscar"></p>
     <div id="resultados"></div>
@@ -104,11 +131,13 @@
   <section class="box">
     <h2>Mi seguimiento</h2>
     <div id="seguimiento"><p class="nota">Cargando…</p></div>
-    <p class="nota">“Sin evaluar” significa que faltan datos (edad, atributos o estadísticas); no se muestran como cero. Las alertas solo existen en el escenario simulado, porque la nómina real no tiene estadísticas. Las invitaciones aún no están disponibles.</p>
+    <p class="nota">“Sin evaluar” significa que faltan datos (edad, atributos o estadísticas); no se muestran como cero. Las alertas solo existen en el escenario simulado, porque la nómina real no tiene estadísticas. Para pedir ver a un jugador, registra una solicitud de observación.</p>
   </section>
 </main>
 
+<script src="/formularios.js"></script>
 <script src="/simulacion.js"></script>
+<script src="/gestion-ojeador.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -117,7 +146,7 @@
 
   async function api(url, opts, errEl) {
     const res = await fetch(url, opts);
-    if (res.status === 401) { location.href = '/login.html'; throw new Error('401'); }
+    if (res.status === 401) { location.href = '/'; throw new Error('401'); }
     const data = await res.json();
     if (!res.ok) { if (errEl) errEl.textContent = data.error; throw new Error(data.error); }
     if (errEl) errEl.textContent = '';
@@ -140,7 +169,7 @@
         <div><span>Cargo</span>${esc(p.cargo || 'sin información')}</div>
         <div><span>Edad</span>${p.edad ?? 'sin información'}</div>
         <div><span>Experiencia</span>${p.experiencia_anios != null ? `${p.experiencia_anios} años` : 'sin información'}</div>
-        <div><span>Estado</span><span class="estado ${verificado ? '' : 'pendiente'}" style="display:inline-block;color:inherit">${estados[p.verificacion] || p.verificacion}</span></div>
+        <div><span>Estado</span><span class="estado ${esc(p.verificacion)}" style="display:inline-block">${estados[p.verificacion] || p.verificacion}</span></div>
         <div><span>Acreditación (declarada)</span>${esc(p.acreditacion || 'sin información')}</div>
       </div>
       ${p.descripcion ? `<p class="nota">${esc(p.descripcion)}</p>` : ''}
@@ -151,10 +180,12 @@
     $('pMin').value = p.interes_edad_min ?? ''; $('pMax').value = p.interes_edad_max ?? ''; $('pZona').value = p.zona ?? '';
     $('bBuscar').hidden = !verificado;
     $('bSim').hidden = !verificado;
+    $('bAlertas').hidden = !verificado;
+    $('bSolicitar').hidden = !verificado;
   }
 
   const fila = (j, conNivel) => `<tr>
-    <td>${esc(j.nombre)}${j.revisar_nombre ? ' <span title="La lectura del nombre es dudosa: revisar">⚠</span>' : ''}</td>
+    <td><button class="enlace" data-informe="${j.id}">${esc(j.nombre)}</button> <input type="checkbox" data-comparar-real="${j.id}" aria-label="Comparar">${j.revisar_nombre ? ' <span title="La lectura del nombre es dudosa: revisar">⚠</span>' : ''}</td>
     <td>${esc(j.equipo)}</td><td>${esc(POS[j.posicion] || j.posicion)}</td>
     <td>${j.evaluado ? `Promesa ${j.promesa.toFixed(1).replace('.', ',')}` : '<span class="sin">Sin evaluar</span>'}</td>
     <td>${conNivel ? esc(j.nivel.replace(/_/g, ' ')) : ''}<button class="${j.siguiendo ? 'linea' : ''}" data-id="${j.id}" data-sigue="${j.siguiendo ? 1 : 0}" style="margin-left:6px">${j.siguiendo ? 'Dejar de seguir' : 'Seguir'}</button></td></tr>`;
@@ -187,17 +218,17 @@
   $('fPref').addEventListener('submit', async (e) => {
     e.preventDefault();
     const posiciones = [...document.querySelectorAll('input[name=pos]:checked')].map((c) => c.value);
-    try { await api('/api/ojeador/preferencias', { method: 'PUT', headers: J, body: JSON.stringify({ posiciones, edadMin: $('pMin').value, edadMax: $('pMax').value, zona: $('pZona').value }) }, $('errPref')); $('errPref').innerHTML = '<span class="ok">Preferencias guardadas</span>'; if (verificado) await window.cargarSimulacion(); }
+    try { await api('/api/ojeador/preferencias', { method: 'PUT', headers: J, body: JSON.stringify({ posiciones, edadMin: $('pMin').value, edadMax: $('pMax').value, zona: $('pZona').value }) }, $('errPref')); $('errPref').innerHTML = '<span class="ok">Preferencias guardadas</span>'; if (verificado) await Promise.all([window.cargarSimulacion(), window.cargarGestion()]); }
     catch { /* el error ya se muestra */ }
   });
-  $('salir').addEventListener('click', async () => { await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/login.html'; });
+  $('salir').addEventListener('click', async () => { await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/'; });
 
   (async () => {
     await cargarPerfil();
     if (verificado) {
       const eq = await api('/api/ojeador/equipos');
       $('equipo').innerHTML += eq.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
-      await Promise.all([window.cargarSimulacion(), buscar()]);
+      await Promise.all([window.cargarSimulacion(), buscar(), window.cargarGestion()]);
     }
     await cargarSeguimiento();
   })();

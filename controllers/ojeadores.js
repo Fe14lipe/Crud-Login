@@ -1,7 +1,7 @@
 // CONTROLLER: funciones del ojeador. Todo se valida en el servidor; las funciones de scouting exigen una cuenta VERIFICADA.
 const Ojeador = require('../models/ojeadores');
 const Auditoria = require('../models/auditoria');
-const { promesa } = require('./promesa');
+const { promesa, PESOS } = require('./promesa');
 
 const GRUPOS = ['POR', 'DEF', 'MED', 'DEL'];
 const ETIQUETA_DEMO = 'Ojeador ficticio — cuenta de demostración';
@@ -69,7 +69,8 @@ exports.jugador = async (req, res) => {
   const id = idValido(req.params.id);
   const j = id && await Ojeador.jugador(req.session.uid, id);
   if (!j) return res.status(404).json({ error: 'El jugador no existe' });
-  res.json(publico(j));
+  const pr = promesa(j);
+  res.json({ ...publico(j), componentes: pr ? ['ritmo', 'tiro', 'pase'].map((k, i) => ({ componente: k, valor: j[k], peso: PESOS[j.posicion][i] * 10 })) : [], bono_juventud: pr?.bono ?? null });
 };
 
 exports.seguir = async (req, res) => {

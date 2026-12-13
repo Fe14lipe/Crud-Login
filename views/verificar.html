@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Confirmar correo · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
+</head>
+<body>
+<main class="centrado"><div class="tarjeta">
+  <a class="marca" href="/">PELOTEROS</a>
+  <h1>Confirma tu correo</h1>
+  <p class="sub">Pulsa el botón para terminar la verificación.</p>
+  <form id="form">
+    <div class="acciones-form"><button class="btn" type="submit">Confirmar mi correo</button></div>
+    <p class="mensaje" role="alert"></p>
+  </form>
+  <div class="enlaces"><a id="seguir" href="/">← Volver al inicio</a></div>
+</div></main>
+<script src="/formularios.js"></script>
+<script>
+  const form = document.getElementById('form');
+  const token = new URLSearchParams(location.search).get('token');
+  Formularios.enviar(form, () => '/api/auth/verificar-correo', () => ({ token }), (d) => {
+    const msj = form.querySelector('.mensaje'); msj.classList.add('ok'); msj.textContent = 'Correo verificado.';
+    form.querySelector('[type=submit]').hidden = true;
+    Object.assign(document.getElementById('seguir'), { href: d.destino, textContent: 'Continuar →' });
+  });
+</script>
+</body>
+</html>

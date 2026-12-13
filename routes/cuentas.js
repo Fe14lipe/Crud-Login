@@ -10,10 +10,14 @@ const w = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 router.post('/auth/registro', w(A.registro));
 router.post('/auth/login', w(A.login));
 router.post('/auth/logout', A.logout);
+router.get('/auth/opciones', w(A.opciones));
+router.post('/auth/verificar-correo', w(A.confirmarCorreo));
+router.post('/auth/reenviar', requiereSesion, w(A.reenviar));
+router.post('/auth/recuperar', w(A.recuperar));
+router.post('/auth/restablecer', w(A.restablecer));
 router.get('/auth/me', requiereSesion, w(A.yo));
 
-router.post('/vinculos', requiereRol('jugador'), w(A.pedirVinculo));
-router.get('/vinculos/mias', requiereRol('jugador'), w(A.misVinculos));
+
 router.get('/jugadores/:id/mis-datos', soloPropietario(A.duenoDeJugador), w(A.misDatos));
 
 router.get('/admin/ojeadores', requiereRol('admin'), w(A.ojeadores));

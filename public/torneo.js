@@ -1,0 +1,265 @@
+// Portal público. Dos fuentes que nunca se mezclan: la liga REAL (equipos, nóminas, tabla y goleadores) y la temporada SIMULADA.
+// Rutas: #seccion, #equipo/ID, #jugador/ID (liga real) y las mismas con prefijo sim/ (simulación).
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const dato = (v) => (v == null ? '<span class="nota">Sin dato</span>' : esc(v)); // lo ausente nunca se muestra como cero
+  const cache = new Map();
+  const api = (url) => cache.get(url) ?? cache.set(url, fetch(url).then(async (r) => {
+    const d = await r.json();
+    if (!r.ok) { cache.delete(url); throw new Error(d.error); }
+    return d;
+  })).get(url);
+
+  const SECCIONES = { inicio: 'Inicio', equipos: 'Equipos', posiciones: 'Posiciones', proxima: 'Próxima fecha', goleadores: 'Goleadores',
+    resultados: 'Resultados', fixture: 'Fixture', sancionados: 'Sancionados', estadisticas: 'Estadísticas' };
+
+  // --- Piezas ---
+  const iniciales = (n) => esc(String(n).split(/\s+/).map((p) => p[0]).join('').slice(0, 3).toUpperCase());
+  // Sin logo (equipos ficticios o sin asignar): marcador neutral, nunca el escudo de otro
+  const escudo = (nombre, logo, tam = '') => (logo
+    ? `<span class="escudo ${tam}"><img src="${esc(logo)}" alt="${esc(nombre)}"></span>`
+    : `<span class="escudo neutro ${tam}" role="img" aria-label="${esc(nombre)} (sin escudo)">${iniciales(nombre)}</span>`);
+  const equipoLink = (ruta, nombre, logo) => `<a class="con-escudo" href="#${ruta}">${escudo(nombre, logo)}<span>${esc(nombre)}</span></a>`;
+  const caja = (titulo, cuerpo) => `<section class="caja">${titulo ? `<h2>${titulo}</h2>` : ''}${cuerpo}</section>`;
+  const vacio = (texto, extra = '') => `<div class="vacio"><p>${texto}</p>${extra}</div>`;
+  // columnas: [titulo, clase]
+  const tabla = (columnas, filas) => (filas.length
+    ? `<div class="tabla"><table><thead><tr>${columnas.map(([c, k = '']) => `<th class="${k}">${c}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => `<tr>${f.map((v, i) => `<td class="${columnas[i][1] ?? ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : vacio('Todavía no hay datos.'));
+  const cifras = (lista) => `<div class="cifras">${lista.map(([v, t]) => `<div class="cifra"><b>${v}</b><span>${t}</span></div>`).join('')}</div>`;
+  const N = 'num', O = 'num oculta-movil';
+  const posiciones = (filas) => tabla([['#'], ['Equipo'], ['PJ', N], ['G', O], ['E', O], ['P', O], ['GF', O], ['GC', O], ['DG', N], ['Pts', N]],
+    filas.map((t, i) => [i + 1, equipoLink(t.ruta, t.nombre, t.logo), t.pj, t.g, t.e, t.p, t.gf, t.gc, t.dg, `<strong>${t.pts}</strong>`]));
+  const resumenPosiciones = (filas, ruta) => `${tabla([['#'], ['Equipo'], ['Pts', N]], filas.slice(0, 5).map((t, i) => [i + 1, equipoLink(t.ruta, t.nombre, t.logo), t.pts]))}<p class="pie-caja"><a href="#${ruta}">Ver tabla completa →</a></p>`;
+  const lideres = (lista, unidad) => (lista.length
+    ? `<div class="rejilla">${lista.map((g, i) => {
+      const t = g.ruta ? 'a' : 'div';
+      return `<${t} class="lider" ${g.ruta ? `href="#${g.ruta}"` : ''}><span class="puesto">${i + 1}</span>${escudo(g.equipo, g.logo)}<span><strong>${esc(g.nombre)}</strong><br><span class="nota">${esc(g.equipo)}</span></span><span class="num">${g.valor}<small>${unidad}</small></span></${t}>`;
+    }).join('')}</div>`
+    : vacio('Todavía no hay datos.'));
+
+  // --- Datos normalizados de cada fuente ---
+  async function real() {
+    const t = await api('/api/publico/torneo');
+    const partidos = t.partidos.map((p) => {
+      const jugado = p.goles_local != null;
+      const cuando = [p.fecha, p.hora, p.cancha].filter(Boolean).join(' · ');
+      return { ...p, marcador: jugado ? [p.goles_local, p.goles_visita] : null, href: jugado ? `partido/${p.id}` : null,
+        pie: esc(jugado ? `${p.fecha ?? ''} · ver ficha` : cuando || 'Sin fecha asignada') };
+    });
+    const jugados = partidos.filter((p) => p.marcador);
+    // Próxima fecha: la primera con partidos sin jugar y con día asignado
+    const pendientes = partidos.filter((p) => !p.marcador && p.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha) || String(a.hora).localeCompare(String(b.hora)));
+    const proxima = pendientes.filter((p) => p.etapa === pendientes[0]?.etapa && p.numero === pendientes[0]?.numero);
+    // Resultados: Segunda Etapa primero y, dentro de cada etapa, la fecha más reciente arriba
+    const recientes = [...jugados].sort((a, b) => b.etapa.localeCompare(a.etapa) || b.numero - a.numero);
+    const ultimos = recientes.filter((p) => p.etapa === recientes[0]?.etapa && p.numero === recientes[0]?.numero);
+    const lider = (campo) => t.totales.filter((j) => j[campo]).sort((a, b) => b[campo] - a[campo] || a.nombre.localeCompare(b.nombre))
+      .slice(0, 12).map((j) => ({ ...j, valor: j[campo], ruta: j.jugador_id ? `jugador/${j.jugador_id}` : null }));
+    return {
+      equipos: t.equipos, etapa: t.etapa, partidos, jugados, proxima, recientes, ultimos, lider,
+      tabla: t.posiciones.map((p) => ({ ...p, g: p.pg, e: p.pe, p: p.pp, ruta: `equipo/${p.equipo_id}` })),
+      goleadores: t.goleadores.map((g) => ({ ...g, valor: g.goles, ruta: g.jugador_id ? `jugador/${g.jugador_id}` : null })),
+    };
+  }
+  async function sim() {
+    const s = await api('/api/publico/simulacion');
+    const lider = (campo) => s.estadisticas.filter((j) => j[campo]).sort((a, b) => b[campo] - a[campo] || a.nombre.localeCompare(b.nombre))
+      .slice(0, 12).map((j) => ({ ...j, valor: j[campo], ruta: `sim/jugador/${j.id}` }));
+    return { ...s, lider, goleadores: lider('goles'), tabla: s.clasificacion.map((t) => ({ ...t, nombre: t.equipo, ruta: `sim/equipo/${t.equipo_id}` })) };
+  }
+  const marcadorDe = (p) => (p.marcador ? `${p.marcador[0]} - ${p.marcador[1]}` : 'vs');
+  const partido = (p) => {
+    const lado = (nombre, logo) => `<span class="equipo">${escudo(nombre, logo, 'm')}<span>${esc(nombre)}</span></span>`;
+    const cuerpo = `${lado(p.local, p.local_logo)}<span class="marcador">${marcadorDe(p)}</span>${lado(p.visita, p.visita_logo)}<small>${p.pie}</small>`;
+    return p.href ? `<a class="partido" href="#${p.href}">${cuerpo}</a>` : `<div class="partido">${cuerpo}</div>`;
+  };
+  const grupos = (lista) => lista.map((g) => `<h3 class="fecha-titulo">${esc(g.titulo)}</h3><div class="rejilla">${g.partidos.map(partido).join('')}</div>`).join('');
+  const jornadas = (lista) => grupos(lista.map((j) => ({ titulo: `Jornada ${j.jornada} · ${j.fecha}`, partidos: j.partidos.map((p) => ({ ...p,
+    href: p.marcador ? `sim/partido/${j.jornada}/${p.indice}` : null, pie: p.marcador ? 'Finalizado · ver ficha' : 'Por jugar' })) })));
+  // Partidos reales agrupados por etapa y fecha, en el orden recibido
+  const porFecha = (lista) => {
+    const mapa = new Map();
+    for (const p of lista) {
+      const k = `${p.etapa} · Fecha ${p.numero}`;
+      mapa.set(k, [...(mapa.get(k) ?? []), p]);
+    }
+    return grupos([...mapa].map(([titulo, partidos]) => ({ titulo, partidos })));
+  };
+
+  // --- Vistas: devuelven { titulo, html, padre? } ---
+  const REAL = {
+    async inicio() {
+      const d = await real();
+      return { titulo: 'Torneo', html: caja('', cifras([[d.equipos.length, 'Equipos'], [d.equipos.reduce((n, e) => n + e.jugadores, 0), 'Jugadores'], [d.tabla[0]?.pts ?? '—', 'Puntos del líder'], [d.goleadores[0]?.valor ?? '—', 'Goles del goleador']]))
+        + (d.proxima.length ? caja('Próxima fecha', porFecha(d.proxima)) : '')
+        + (d.ultimos.length ? caja('Últimos resultados', `${porFecha(d.ultimos)}<p class="pie-caja"><a href="#resultados">Ver todos →</a></p>`) : '')
+        + `<div class="columnas">${caja('Posiciones', resumenPosiciones(d.tabla, 'posiciones'))}
+          ${caja('Goleadores', `${tabla([['Jugador'], ['Goles', N]], d.goleadores.slice(0, 5).map((g) => [`<span class="con-escudo">${escudo(g.equipo, g.logo)}${g.ruta ? `<a href="#${g.ruta}">${esc(g.nombre)}</a>` : esc(g.nombre)}</span>`, g.valor]))}<p class="pie-caja"><a href="#goleadores">Ver goleadores →</a></p>`)}</div>` };
+    },
+    async equipos() {
+      const d = await real();
+      return { titulo: 'Equipos', html: caja('', `<div class="rejilla">${d.equipos.map((e) => `<a class="tarjeta-equipo" href="#equipo/${e.id}">${escudo(e.nombre, e.logo, 'm')}<span><strong>${esc(e.nombre)}</strong><small>${esc(e.sigla)} · ${e.jugadores} jugadores${e.fundado ? ` · desde ${esc(e.fundado)}` : ''}</small></span></a>`).join('')}</div>`) };
+    },
+    async equipo(id) {
+      const [e, d] = await Promise.all([api(`/api/publico/equipos/${id}`), real()]);
+      const i = d.tabla.findIndex((t) => t.equipo_id === e.id), t = d.tabla[i];
+      return { titulo: e.nombre, padre: ['equipos', 'Equipos'], html:
+        caja('', `<div class="tarjeta-equipo">${escudo(e.nombre, e.logo, 'g')}<span><strong>${esc(e.nombre)}</strong><small>${esc(e.sigla)}${e.fundado ? ` · fundado en ${esc(e.fundado)}` : ''} · ${e.plantilla.length} jugadores</small></span></div>`)
+        + (t ? caja(`Estadísticas del equipo <span class="nota">· ${esc(d.etapa)}</span>`, cifras([[`${i + 1}º`, 'Posición'], [t.pj, 'Jugados'], [t.g, 'Ganados'], [t.e, 'Empatados'], [t.p, 'Perdidos'], [t.gf, 'Goles a favor'], [t.gc, 'En contra'], [t.pts, 'Puntos']])) : '')
+        + (d.proxima.some((p) => p.local_id === id || p.visita_id === id) ? caja('Próximo partido', porFecha(d.proxima.filter((p) => p.local_id === id || p.visita_id === id))) : '')
+        + caja('Resultados del equipo', porFecha(d.recientes.filter((p) => p.local_id === id || p.visita_id === id)) || vacio('Todavía no hay resultados.'))
+        + caja('Plantilla', tabla([['Jugador'], ['Posición'], ['Goles', N]], e.plantilla.map((j) => [`<a href="#jugador/${j.id}">${esc(j.nombre)}</a>${j.nombre_por_confirmar ? ' <span class="nota">(por confirmar)</span>' : ''}`, dato(j.posicion), dato(j.goles)]))) };
+    },
+    async jugador(id) {
+      const j = await api(`/api/publico/jugadores/${id}`);
+      return { titulo: j.nombre, padre: [`equipo/${j.equipo_id}`, j.equipo], html:
+        caja('', `<a class="tarjeta-equipo" href="#equipo/${j.equipo_id}">${escudo(j.equipo, j.logo, 'g')}<span><strong>${esc(j.equipo)}</strong><small>Ver plantilla</small></span></a>`)
+        + caja('Estadísticas públicas', `${cifras([[dato(j.posicion), 'Posición'], [dato(j.edad), 'Edad'],
+          ...(j.fichas ? [[j.fichas.partidos, 'Partidos en ficha'], [j.fichas.goles, 'Goles'], [j.fichas.amarillas, 'Amarillas'], [j.fichas.rojas, 'Rojas']] : [[dato(j.goles), 'Goles']])])}
+          <p class="nota pie-caja">Fuente: ${esc(j.origen)}${j.fichas ? ' y fichas de partido' : ''}. La liga no publica minutos ni asistencias.</p>`) };
+    },
+    async posiciones() { const d = await real(); return { titulo: 'Tabla de posiciones', html: caja(esc(d.etapa), posiciones(d.tabla)) }; },
+    async goleadores() { const d = await real(); return { titulo: 'Goleadores', html: caja('', lideres(d.goleadores, 'goles')) }; },
+    async proxima() { const d = await real(); return { titulo: 'Próxima fecha', html: caja('', porFecha(d.proxima) || vacio('No hay una próxima fecha publicada.')) }; },
+    async resultados() { const d = await real(); return { titulo: 'Resultados', html: caja('', porFecha(d.recientes) || vacio('Todavía no hay resultados.')) }; },
+    async fixture() { const d = await real(); return { titulo: 'Fixture', html: caja('', porFecha(d.partidos) || vacio('Todavía no hay calendario.')) }; },
+    // Las sanciones disciplinarias no se importan: sí las tarjetas de cada ficha
+    async sancionados() {
+      return { titulo: 'Sancionados', html: caja('', vacio('Las sanciones de la liga no se importan. Las tarjetas de cada partido están en Estadísticas.', '<p><a class="btn" href="#estadisticas">Ver tarjetas</a></p>')) };
+    },
+    async partido(id) {
+      const p = await api(`/api/publico/liga/partidos/${id}`);
+      const jugado = p.goles_local != null;
+      const marcador = jugado ? [p.goles_local, p.goles_visita] : null;
+      const plantilla = (nombre, logo, lista) => caja(`<span class="con-escudo">${escudo(nombre, logo)}<span>${esc(nombre)}</span></span>`,
+        tabla([['Jugador'], ['Goles', N], ['TA', N], ['TR', N]], lista.map((j) => [j.jugador_id ? `<a href="#jugador/${j.jugador_id}">${esc(j.nombre)}</a>` : esc(j.nombre), j.goles || '', j.amarillas || '', j.rojas || ''])));
+      return { titulo: `${p.local} ${marcadorDe({ marcador })} ${p.visita}`, padre: ['resultados', 'Resultados'], html:
+        caja('', partido({ ...p, marcador, pie: esc([`${p.etapa} · Fecha ${p.numero}`, p.fecha, p.hora, p.cancha].filter(Boolean).join(' · ')) }))
+        + `<div class="columnas">${plantilla(p.local, p.local_logo, p.plantillas[0])}${plantilla(p.visita, p.visita_logo, p.plantillas[1])}</div>` };
+    },
+    async estadisticas() {
+      const d = await real();
+      const suma = (k) => d.tabla.reduce((n, t) => n + t[k], 0);
+      return { titulo: 'Estadísticas', html: caja(`Resumen · ${esc(d.etapa)}`, `${cifras([[d.equipos.length, 'Equipos'], [suma('pj') / 2, 'Partidos jugados'], [suma('gf'), 'Goles marcados']])}<p class="nota pie-caja">La liga no publica asistencias ni minutos.</p>`)
+        + caja('Tarjetas amarillas <span class="nota">· toda la temporada</span>', lideres(d.lider('amarillas'), 'TA'))
+        + caja('Tarjetas rojas <span class="nota">· toda la temporada</span>', lideres(d.lider('rojas'), 'TR')) };
+    },
+  };
+
+  const SIM = {
+    async inicio() {
+      const d = await sim();
+      const proxima = d.calendario.find((j) => j.jornada === d.jornada + 1);
+      return { titulo: 'Temporada simulada', html: caja('', d.total ? cifras([[esc(d.estado), 'Estado'], [`${d.jornada}/${d.total}`, 'Jornada'], [d.equipos.length, 'Equipos'], [d.goleadores[0]?.valor ?? '—', 'Goles del goleador']]) : vacio('Todavía no hay una temporada simulada.'))
+        + (proxima ? caja('Próxima fecha', jornadas([proxima])) : '')
+        + (d.jornada ? `<div class="columnas">${caja('Posiciones', resumenPosiciones(d.tabla, 'sim/posiciones'))}
+          ${caja('Últimos resultados', `${jornadas(d.calendario.filter((j) => j.jornada === d.jornada))}<p class="pie-caja"><a href="#sim/resultados">Ver resultados →</a></p>`)}</div>` : '') };
+    },
+    async equipos() {
+      const d = await sim();
+      return { titulo: 'Equipos', html: caja('', `<div class="rejilla">${d.equipos.map((e) => `<a class="tarjeta-equipo" href="#sim/equipo/${e.id}">${escudo(e.nombre, null, 'm')}<span><strong>${esc(e.nombre)}</strong><small>Equipo ficticio</small></span></a>`).join('')}</div>`) };
+    },
+    async equipo(id) {
+      const d = await sim();
+      const e = d.equipos.find((x) => x.id === id);
+      if (!e) throw new Error('El equipo no existe');
+      const plantel = d.estadisticas.filter((j) => j.equipo_id === id);
+      const t = d.tabla.find((x) => x.equipo_id === id), i = d.tabla.indexOf(t);
+      const suma = (k) => plantel.reduce((n, j) => n + j[k], 0);
+      const proxima = d.calendario.find((j) => j.jornada === d.jornada + 1);
+      const cruces = proxima && { ...proxima, partidos: proxima.partidos.filter((p) => p.local_id === id || p.visita_id === id) };
+      return { titulo: e.nombre, padre: ['sim/equipos', 'Equipos'], html:
+        caja('', `<div class="tarjeta-equipo">${escudo(e.nombre, null, 'g')}<span><strong>${esc(e.nombre)}</strong><small>Equipo ficticio de la temporada simulada</small></span></div>`)
+        + (cruces?.partidos.length ? caja('Próximo partido', jornadas([cruces])) : '')
+        + (t ? caja('Estadísticas del equipo', cifras([[`${i + 1}º`, 'Posición'], [t.pj, 'Jugados'], [t.g, 'Ganados'], [t.e, 'Empatados'], [t.p, 'Perdidos'], [t.gf, 'Goles a favor'], [t.gc, 'En contra'], [suma('amarillas'), 'Amarillas'], [suma('rojas'), 'Rojas']])) : '')
+        + caja('Plantilla', tabla([['Jugador'], ['Posición'], ['PJ', N], ['Goles', N], ['Asist.', O]], plantel.map((j) => [`<a href="#sim/jugador/${j.id}">${esc(j.nombre)}</a>`, esc(j.posicion), j.pj, j.goles, j.asistencias]))) };
+    },
+    async jugador(id) {
+      const d = await sim();
+      const j = d.estadisticas.find((x) => x.id === id);
+      if (!j) throw new Error('Todavía no hay estadísticas de ese jugador');
+      return { titulo: j.nombre, padre: [`sim/equipo/${j.equipo_id}`, j.equipo], html:
+        caja('', `<a class="tarjeta-equipo" href="#sim/equipo/${j.equipo_id}">${escudo(j.equipo, null, 'g')}<span><strong>${esc(j.equipo)}</strong><small>${esc(j.posicion)} · ver plantilla</small></span></a>`)
+        + caja('Estadísticas de la temporada', cifras([[j.pj, 'Partidos'], [j.minutos, 'Minutos'], [j.goles, 'Goles'], [j.asistencias, 'Asistencias'], [j.amarillas, 'Amarillas'], [j.rojas, 'Rojas']])) };
+    },
+    async posiciones() { const d = await sim(); return { titulo: 'Tabla de posiciones', html: caja('', d.jornada ? posiciones(d.tabla) : vacio('La temporada aún no empieza.')) }; },
+    async goleadores() { const d = await sim(); return { titulo: 'Goleadores', html: caja('', lideres(d.goleadores, 'goles')) }; },
+    async proxima() {
+      const d = await sim();
+      const j = d.calendario.find((x) => x.jornada === d.jornada + 1);
+      return { titulo: 'Próxima fecha', html: caja('', j ? jornadas([j]) : vacio('No quedan jornadas por jugar.')) };
+    },
+    async resultados() {
+      const d = await sim();
+      const jugadas = d.calendario.filter((j) => j.jornada <= d.jornada).reverse();
+      return { titulo: 'Resultados', html: caja('', jugadas.length ? jornadas(jugadas) : vacio('Todavía no hay partidos jugados.')) };
+    },
+    async fixture() { const d = await sim(); return { titulo: 'Fixture', html: caja('', d.calendario.length ? jornadas(d.calendario) : vacio('Todavía no hay calendario.')) }; },
+    async sancionados() {
+      const d = await sim();
+      return { titulo: 'Sancionados', html: caja('Suspendidos para la próxima fecha', d.sancionados.length
+        ? tabla([['Jugador'], ['Equipo'], ['Partidos', N]], d.sancionados.map((j) => [`<a href="#sim/jugador/${j.id}">${esc(j.nombre)}</a>`, `<span class="con-escudo">${escudo(j.equipo)}${esc(j.equipo)}</span>`, j.partidos]))
+        : vacio('No hay jugadores suspendidos.')) };
+    },
+    async estadisticas() {
+      const d = await sim();
+      const suma = (k) => d.estadisticas.reduce((n, j) => n + j[k], 0);
+      const jugados = d.calendario.flatMap((j) => j.partidos).filter((p) => p.marcador);
+      return { titulo: 'Estadísticas', html: caja('Resumen', cifras([[jugados.length, 'Partidos jugados'], [jugados.reduce((n, p) => n + p.marcador[0] + p.marcador[1], 0), 'Goles'], [suma('amarillas'), 'Amarillas'], [suma('rojas'), 'Rojas']]))
+        + caja('Asistencias', lideres(d.lider('asistencias'), 'asist.')) + caja('Tarjetas amarillas', lideres(d.lider('amarillas'), 'TA'))
+        + caja('Tarjetas rojas', lideres(d.lider('rojas'), 'TR')) + caja('Minutos jugados', lideres(d.lider('minutos'), 'min.')) };
+    },
+    async partido(jornada, indice) {
+      const p = await api(`/api/publico/partidos/${jornada}/${indice}`);
+      const TIPO = { gol: 'Gol', autogol: 'Autogol', amarilla: 'Amarilla', roja: 'Roja', lesion: 'Lesión', sustitucion: 'Cambio' };
+      const equipo = (n) => `<span class="con-escudo">${escudo(n)}<span class="oculta-movil">${esc(n)}</span></span>`;
+      return { titulo: `${p.local} ${p.marcador[0]} - ${p.marcador[1]} ${p.visita}`, padre: ['sim/resultados', 'Resultados'], html:
+        caja('', partido({ ...p, pie: `Jornada ${p.jornada} · ${esc(p.fecha)}` }))
+        + caja('Sucesos', tabla([['Min.', N], ['Suceso'], ['Jugador'], ['Equipo']], p.eventos.map((e) => [e.minuto, TIPO[e.tipo] ?? esc(e.tipo), `${esc(e.jugador)}${e.asistente ? ` (asiste ${esc(e.asistente)})` : ''}${e.entra ? ` → ${esc(e.entra)}` : ''}`, equipo(e.equipo)])))
+        + caja('Participaciones', tabla([['Jugador'], ['Equipo'], ['Min.', N], ['Goles', N], ['Asist.', O], ['TA', O], ['TR', O]], p.participaciones.map((x) => [`${esc(x.jugador)}${x.titular ? '' : ' <span class="nota">(suplente)</span>'}`, equipo(x.equipo), x.minutos, x.goles, x.asistencias, x.amarillas, x.rojas]))) };
+    },
+  };
+
+  // --- Navegación ---
+  const leer = () => {
+    const partes = location.hash.slice(1).split('/').filter(Boolean);
+    const fuente = partes[0] === 'sim' ? 'sim' : 'real';
+    if (fuente === 'sim') partes.shift();
+    const [vista = 'inicio', ...args] = partes;
+    return { fuente, vista, args: args.map(Number), pre: fuente === 'sim' ? 'sim/' : '' };
+  };
+
+  let turno = 0;
+  async function pintar() {
+    const { fuente, vista, args, pre } = leer();
+    const vistas = fuente === 'sim' ? SIM : REAL;
+    const mio = ++turno;
+    const activa = { equipo: 'equipos', jugador: 'equipos', partido: 'resultados' }[vista] ?? (vistas[vista] ? vista : 'inicio');
+    $('nav').innerHTML = Object.entries(SECCIONES).map(([k, t]) => `<a href="#${pre}${k}" ${k === activa ? 'aria-current="page"' : ''}>${t}</a>`).join('');
+    const marcado = $('nav').querySelector('[aria-current]');
+    $('nav').scrollLeft = marcado.offsetLeft - $('nav').offsetLeft - 20; // la sección activa queda visible en celular
+    // Al cambiar de fuente se conserva la sección (los equipos reales y ficticios no se corresponden)
+    document.querySelectorAll('[data-fuente]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.fuente === fuente));
+      b.onclick = () => { location.hash = `${b.dataset.fuente === 'sim' ? 'sim/' : ''}${activa}`; };
+    });
+    try {
+      const v = await (vistas[vista] ?? vistas.inicio)(...args);
+      if (mio !== turno) return;
+      $('titulo').textContent = v.titulo;
+      document.title = `${v.titulo} · Peloteros`;
+      const ruta = activa === 'inicio' ? [] : [[`${pre}inicio`, 'Torneo'], ...(v.padre ? [v.padre] : [])];
+      $('migas').innerHTML = `${ruta.map(([h, t]) => `<li><a href="#${h}">${esc(t)}</a></li>`).join('')}<li aria-current="page">${esc(v.titulo)}</li>`;
+      $('contenido').innerHTML = (fuente === 'sim' ? '<p class="aviso-sim">Datos simulados: equipos, jugadores y resultados son ficticios y no corresponden a la liga real.</p>' : '') + v.html;
+      $('mensaje').textContent = '';
+    } catch (e) {
+      if (mio !== turno) return;
+      $('contenido').innerHTML = '';
+      $('mensaje').textContent = e.message || 'No se pudo cargar';
+    }
+  }
+  window.addEventListener('hashchange', () => { window.scrollTo(0, 0); pintar(); });
+  pintar();
+})();

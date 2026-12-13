@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Recuperar contraseña · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
+</head>
+<body>
+<main class="centrado"><div class="tarjeta">
+  <a class="marca" href="/">PELOTEROS</a>
+  <h1>Recuperar contraseña</h1>
+  <p class="sub">Escribe tu correo y te enviaremos un enlace para elegir una nueva.</p>
+  <form id="form">
+    <label class="campo">Correo<input name="email" type="email" autocomplete="email" required></label>
+    <div class="acciones-form"><button class="btn" type="submit">Enviar enlace</button></div>
+    <p class="mensaje" role="alert"></p>
+  </form>
+  <div class="enlaces"><a href="/">← Volver al inicio</a></div>
+</div></main>
+<script src="/formularios.js"></script>
+<script>
+  const form = document.getElementById('form');
+  const msj = form.querySelector('.mensaje');
+  Formularios.enviar(form, () => '/api/auth/recuperar', () => ({ email: form.email.value }), (d) => { msj.classList.add('ok'); msj.textContent = d.mensaje; });
+</script>
+</body>
+</html>

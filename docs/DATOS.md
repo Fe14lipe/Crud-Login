@@ -58,5 +58,7 @@ Antes de cualquier borrado conviene guardar un respaldo con `pg_dump` (se guard�
 - `config/clubes.js` es una lista de configuración (16 clubes) dada por el autor. No afirma campeones, posiciones ni participación oficial. Los **clubes** (tabla `clubes`) son distintos de los **equipos barriales** (tabla `equipos`) donde juegan los futbolistas.
 - `npm run seed:ojeadores` crea un ojeador ficticio por club con una semilla fija (`services/ojeadoresDemo.js`): mismos perfiles en cada ejecución, correos `@example.com`, acreditación `DEMO-OJ-001`…`016` (declarada, no es una licencia oficial) y estado *verificado* solo de demostración. Repetirlo no duplica ni modifica cuentas existentes.
 - Todas muestran la etiqueta «Ojeador ficticio — cuenta de demostración». No representan a ningún club ni persona real.
-- Acceso en desarrollo: entrar en `/login.html` con el correo del ojeador (por ejemplo `ivan.arevalo@example.com`) y la contraseña de desarrollo que imprime el script (o `DEMO_PASSWORD` si la defines). En producción el script exige `DEMO_PASSWORD`.
+- Acceso en desarrollo: entrar en `/ojeador/acceso` con el correo del ojeador (por ejemplo `ivan.arevalo@example.com`) y la contraseña de desarrollo que imprime el script (o `DEMO_PASSWORD` si la defines). En producción el script exige `DEMO_PASSWORD`.
 - Permisos: perfil y preferencias para cualquier ojeador; búsqueda, seguimiento y (más adelante) invitaciones solo con cuenta *verificada*. Ve nombre, equipo, posición y evaluación; nunca cédula, código interno ni cuenta vinculada. Un jugador sin edad o sin atributos aparece como «sin evaluar».
+
+Un jugador registrado o editado desde la aplicación queda como `manual`: la importación ya no lo sobrescribe ni se borra como demostración.

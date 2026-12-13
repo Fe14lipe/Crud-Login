@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Torneo · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
+  <link rel="stylesheet" href="/torneo.css">
+</head>
+<body>
+<header class="cab">
+  <div class="cab-in">
+    <a class="marca" href="/">PELOTEROS</a><span class="espacio"></span>
+    <a class="btn btn-2" href="/ojeador/acceso">Soy ojeador</a>
+  </div>
+  <nav class="secciones" id="nav" aria-label="Secciones del torneo"></nav>
+</header>
+<section class="portada">
+  <div class="portada-in">
+    <p class="sobre">Liga Deportiva Barrial Pomasqui · Máxima</p>
+    <h1 id="titulo">Torneo</h1>
+    <ol class="migas" id="migas" aria-label="Ruta de navegación"></ol>
+    <div class="fuente" role="group" aria-label="Qué datos mostrar">
+      <button type="button" data-fuente="real">Liga real</button>
+      <button type="button" data-fuente="sim">Temporada simulada</button>
+    </div>
+  </div>
+</section>
+<main class="contenido">
+  <p class="mensaje" id="mensaje" role="alert"></p>
+  <div id="contenido" aria-live="polite"><p class="nota">Cargando…</p></div>
+</main>
+<script src="/torneo.js"></script>
+</body>
+</html>

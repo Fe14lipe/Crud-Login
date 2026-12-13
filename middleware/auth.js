@@ -1,7 +1,9 @@
 // Autenticación y autorización: por ROL y por PROPIEDAD del recurso. Se ejecuta siempre en el servidor.
 const ROLES = ['jugador', 'ojeador', 'admin'];
 
-const usuarioActual = (req) => (req.session?.uid ? { id: req.session.uid, rol: req.session.rol } : null);
+// El administrador del .env no tiene cuenta en la base (solo session.user), pero también es administrador
+const usuarioActual = (req) => (req.session?.uid ? { id: req.session.uid, rol: req.session.rol }
+  : req.session?.user ? { id: null, rol: 'admin' } : null);
 
 // 401 si no hay sesión de cuenta
 function requiereSesion(req, res, next) {
@@ -14,6 +16,7 @@ const requiereRol = (...permitidos) => (req, res, next) => {
   const u = usuarioActual(req);
   if (!u) return res.status(401).json({ error: 'No autenticado' });
   if (!permitidos.includes(u.rol)) return res.status(403).json({ error: 'No tienes permiso para esta acción' });
+  if (req.session.correoOk === false) return res.status(403).json({ error: 'Primero confirma tu correo' });
   next();
 };
 

@@ -97,7 +97,7 @@ async function resumen(filas, equipos) {
       'INSERT INTO importaciones (fuente, archivo, total, nota) VALUES ($1,$2,$3,$4) RETURNING id',
       ['Documento Word «base_de_datos.docx» (capturas de la web de la liga, categoría MAXIMA), leído con OCR', path.basename(archivo), filas.length,
         'Solo nombre, código, posición general y etiqueta. Sin edad, cédula, atributos ni estadísticas.']);
-    let nuevos = 0, actualizados = 0;
+    let nuevos = 0, actualizados = 0, conservados = 0;
     for (const f of filas) {
       // disponible = false: no consta que el jugador quiera ser observado hasta que reclame su perfil
       const r = await c.query(
@@ -106,12 +106,13 @@ async function resumen(filas, equipos) {
          ON CONFLICT (codigo_liga) WHERE codigo_liga IS NOT NULL
          DO UPDATE SET nombre = EXCLUDED.nombre, posicion = EXCLUDED.posicion, equipo_id = EXCLUDED.equipo_id, etiqueta_liga = EXCLUDED.etiqueta_liga,
            estado_liga = EXCLUDED.estado_liga, revisar = EXCLUDED.revisar, importacion_id = EXCLUDED.importacion_id
+         WHERE jugadores.origen = 'importado' -- lo corregido a mano desde la aplicación no se sobrescribe
          RETURNING (xmax = 0) AS nuevo`,
         [f.nombre, f.grupo, equipos.get(f.equipo), Number(f.codigo_liga), f.etiqueta || null, f.estado_liga || null, f.revisar === '1', imp.id]);
-      r.rows[0].nuevo ? nuevos++ : actualizados++;
+      if (!r.rows.length) conservados++; else if (r.rows[0].nuevo) nuevos++; else actualizados++;
     }
     await c.query('COMMIT');
-    console.log(`Importación ${imp.id}: ${nuevos} nuevos, ${actualizados} actualizados${reemplazar ? `, ${borrados} jugadores de demostración eliminados` : ''}.`);
+    console.log(`Importación ${imp.id}: ${nuevos} nuevos, ${actualizados} actualizados${conservados ? `, ${conservados} editados a mano (sin cambios)` : ''}${reemplazar ? `, ${borrados} jugadores de demostración eliminados` : ''}.`);
   } catch (e) {
     await c.query('ROLLBACK');
     throw e;

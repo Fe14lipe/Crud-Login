@@ -1,0 +1,149 @@
+// CONTROLLER: alertas, observaciones y solicitudes del ojeador; representantes, solicitudes, simulación y parámetros del administrador
+const Solicitud = require('../models/solicitudes');
+const Alertas = require('../models/alertas');
+const Sim = require('../models/simulacion');
+const Usuario = require('../models/usuarios');
+const Auditoria = require('../models/auditoria');
+
+const idValido = (v) => (/^\d{1,9}$/.test(String(v)) ? Number(v) : null);
+const texto = (v, max) => String(v ?? '').trim().slice(0, max);
+const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
+const fechaValida = (f) => /^\d{4}-\d{2}-\d{2}$/.test(f) && new Date(`${f}T00:00:00Z`).toISOString?.().startsWith(f);
+
+// --- Alertas ---
+exports.alertas = async (req, res) => {
+  await Alertas.sincronizar(await Sim.cargar(), req.session.uid); // cubre a quien fue aprobado o cambió preferencias después de la jornada
+  const alertas = await Alertas.listar(req.session.uid);
+  const nuevas = alertas.filter((a) => !a.vista);
+  res.json({ alertas, resumen: { jugadores: new Set(nuevas.map((a) => a.jugador_id)).size, equipos: [...new Set(nuevas.map((a) => a.equipo))] } });
+};
+exports.alertasVistas = async (req, res) => { await Alertas.marcarVistas(req.session.uid); res.json({ ok: true }); };
+
+// --- Observaciones privadas ---
+async function jugadorExiste(ambito, id) {
+  if (ambito === 'real') return (await require('../models/ojeadores').jugador(0, id)) !== undefined;
+  const e = await Sim.cargar();
+  return Boolean(e?.mundo.jugadores.some((j) => j.id === id));
+}
+const destino = (req) => ({ ambito: ['real', 'sim'].includes(req.params.ambito) ? req.params.ambito : null, id: idValido(req.params.id) });
+
+exports.observaciones = async (req, res) => {
+  const { ambito, id } = destino(req);
+  if (!ambito || !id) return res.status(400).json({ error: 'Jugador inválido' });
+  res.json(await Solicitud.observaciones(req.session.uid, ambito, id));
+};
+exports.anotar = async (req, res) => {
+  const { ambito, id } = destino(req);
+  const nota = texto(req.body.texto, 600);
+  if (!ambito || !id || !(await jugadorExiste(ambito, id))) return res.status(404).json({ error: 'El jugador no existe' });
+  if (!nota) return res.status(400).json({ error: 'Escribe la observación' });
+  await Solicitud.anotar(req.session.uid, ambito, id, nota);
+  res.status(201).json({ ok: true });
+};
+exports.borrarObservacion = async (req, res) => {
+  const filas = await Solicitud.borrarObservacion(req.session.uid, idValido(req.params.id));
+  filas.length ? res.json({ ok: true }) : res.status(404).json({ error: 'No existe' });
+};
+
+// --- Solicitudes de observación ---
+// Equipo y plantilla salen del servidor: el navegador solo manda ids
+async function equipoCon(ambito, equipoId) {
+  if (ambito === 'real') {
+    const e = equipoId && await Solicitud.equipoReal(equipoId);
+    return e && { equipo: e, plantilla: await Solicitud.plantilla(equipoId) };
+  }
+  const s = await Sim.cargar();
+  const e = s?.mundo.equipos.find((x) => x.id === equipoId);
+  return e && { equipo: e, plantilla: s.mundo.jugadores.filter((j) => j.equipo_id === equipoId).map(({ id, nombre }) => ({ id, nombre })) };
+}
+
+// Opciones para el formulario: equipos reales y simulados con sus plantillas bajo demanda
+exports.equiposSolicitud = async (req, res) => {
+  const s = await Sim.cargar();
+  res.json({ real: await Solicitud.equipos(), sim: s?.mundo.equipos ?? [] });
+};
+exports.plantillaSolicitud = async (req, res) => {
+  const r = await equipoCon(req.params.ambito === 'sim' ? 'sim' : 'real', idValido(req.params.id));
+  r ? res.json(r.plantilla) : res.status(404).json({ error: 'El equipo no existe' });
+};
+
+exports.misSolicitudes = async (req, res) => res.json(await Solicitud.deOjeador(req.session.uid));
+exports.solicitar = async (req, res) => {
+  const ambito = ['real', 'sim'].includes(req.body.ambito) ? req.body.ambito : null;
+  const campos = {};
+  const r = ambito && await equipoCon(ambito, idValido(req.body.equipo_id));
+  if (!r) campos.equipo_id = 'Elige un equipo';
+  const ids = Array.isArray(req.body.jugadores) ? [...new Set(req.body.jugadores.map(idValido))] : [];
+  const jugadores = r ? r.plantilla.filter((j) => ids.includes(j.id)) : [];
+  if (r && (!ids.length || ids.length > 10 || jugadores.length !== ids.length)) campos.jugadores = 'Elige de 1 a 10 jugadores de ese equipo';
+  const motivo = texto(req.body.motivo, 200), fecha = String(req.body.fecha ?? ''), mensaje = texto(req.body.mensaje, 600) || null;
+  if (!motivo) campos.motivo = 'Indica el motivo';
+  if (!fechaValida(fecha) || fecha < hoy()) campos.fecha = 'Elige una fecha desde hoy';
+  if (Object.keys(campos).length) return res.status(400).json({ error: 'Revisa los campos marcados', campos });
+  const u = await Usuario.porId(req.session.uid);
+  const id = await Solicitud.crear(u.id, u.nombre, { ambito, equipoId: r.equipo.id, equipo: r.equipo.nombre, jugadores, motivo, fecha, mensaje });
+  await Auditoria.registrar(req, 'observacion_solicitada', 'solicitud', id);
+  res.status(201).json({ ok: true, id, mensaje: 'Solicitud registrada. La gestiona la administración; no se envió ningún mensaje al equipo.' });
+};
+
+// --- Administración ---
+const ORDEN = ['registrada', 'en_gestion', 'visita_coordinada', 'observacion_realizada', 'cerrada'];
+const siguiente = (actual, nuevo) => actual !== 'cerrada' && (nuevo === 'cerrada' || ORDEN.indexOf(nuevo) === ORDEN.indexOf(actual) + 1);
+
+exports.solicitudes = async (req, res) => res.json(await Solicitud.todas());
+exports.avanzarSolicitud = async (req, res) => {
+  const id = idValido(req.params.id), nuevo = req.body.estado;
+  if (!id || !ORDEN.includes(nuevo)) return res.status(400).json({ error: 'Estado inválido' });
+  const actor = req.session.uid ? (await Usuario.porId(req.session.uid)).nombre : `Administrador (${req.session.user})`;
+  const r = await Solicitud.avanzar(id, nuevo, req.session.uid ?? null, actor, texto(req.body.nota, 300) || null, (a) => siguiente(a, nuevo));
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  await Auditoria.registrar(req, 'observacion_' + nuevo, 'solicitud', id);
+  res.json({ ok: true });
+};
+
+exports.representantes = async (req, res) => res.json({ equipos: await Solicitud.equipos(), representantes: await Solicitud.representantes() });
+exports.crearRepresentante = async (req, res) => {
+  const d = { equipoId: idValido(req.body.equipo_id), nombre: texto(req.body.nombre, 121), cargo: texto(req.body.cargo, 40), contacto: texto(req.body.contacto, 120) || null };
+  if (!d.equipoId || !(await Solicitud.equipoReal(d.equipoId))) return res.status(400).json({ error: 'Elige un equipo' });
+  if (d.nombre.length < 2 || !d.cargo) return res.status(400).json({ error: 'Escribe nombre y cargo del representante' });
+  await Solicitud.crearRepresentante(d);
+  await Auditoria.registrar(req, 'representante_creado', 'equipo', d.equipoId);
+  res.status(201).json({ ok: true });
+};
+exports.activarRepresentante = async (req, res) => {
+  const filas = await Solicitud.activarRepresentante(idValido(req.params.id), req.body.activo === true);
+  filas.length ? res.json({ ok: true }) : res.status(404).json({ error: 'No existe' });
+};
+
+exports.simulacion = async (req, res) => {
+  const e = await Sim.cargar();
+  res.json({ jornada: e?.jornada ?? 0, total: e?.mundo.calendario.length ?? null, parametros: await Alertas.parametros() });
+};
+exports.avanzarSimulacion = async (req, res) => {
+  const desde = Number(req.body.desde);
+  if (!Number.isInteger(desde) || desde < 0) return res.status(400).json({ error: 'Falta la jornada actual' });
+  const r = await Sim.avanzar(desde);
+  if (!r.avanzo) return res.status(409).json({ error: r.jornada >= r.total ? 'La temporada simulada ya terminó' : 'La simulación ya avanzó; recarga la página' });
+  await Auditoria.registrar(req, 'sim_avanzar', 'escenario', r.jornada);
+  res.json(r);
+};
+exports.reiniciarSimulacion = async (req, res) => {
+  if (req.body.confirmar !== true) return res.status(400).json({ error: 'Confirma el reinicio' });
+  await Sim.reiniciar();
+  await Auditoria.registrar(req, 'sim_reiniciar', 'escenario', 0);
+  res.json({ ok: true });
+};
+
+const RANGOS = { observar: [0, 99], destacada: [0, 99], persistencia: [1, 10], ventana: [1, 10], mejora: [1, 30] };
+exports.parametros = async (req, res) => {
+  const valor = {};
+  for (const [k, [min, max]] of Object.entries(RANGOS)) {
+    const n = Number(req.body[k]);
+    if (!Number.isInteger(n) || n < min || n > max) return res.status(400).json({ error: `"${k}" debe ser un entero entre ${min} y ${max}` });
+    valor[k] = n;
+  }
+  if (valor.destacada < valor.observar) return res.status(400).json({ error: 'El umbral destacado no puede ser menor que el de observación' });
+  await Alertas.guardarParametros(valor);
+  await Auditoria.registrar(req, 'parametros_alertas', 'parametros', null, valor);
+  res.json({ ok: true });
+};

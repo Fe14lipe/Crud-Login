@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Verificación pendiente · Peloteros</title>
+  <link rel="stylesheet" href="/tema.css">
+</head>
+<body>
+<main class="centrado"><div class="tarjeta">
+  <a class="marca" href="/">PELOTEROS</a>
+  <h1>Revisa tu correo</h1>
+  <p class="sub">Enviamos un enlace a <strong id="correo">tu correo</strong>. Ábrelo para activar tu cuenta.</p>
+  <form id="form">
+    <div class="acciones-form"><button class="btn" type="submit">Reenviar enlace</button><button class="btn btn-2" type="button" id="revisar">Ya lo confirmé</button></div>
+    <p class="mensaje" role="alert"></p>
+  </form>
+  <div class="enlaces"><button class="btn btn-2" id="salir">Cerrar sesión</button></div>
+</div></main>
+<script src="/formularios.js"></script>
+<script>
+  const form = document.getElementById('form');
+  const msj = form.querySelector('.mensaje');
+  fetch('/api/auth/me').then((r) => r.json()).then((u) => { if (u.email) document.getElementById('correo').textContent = u.email; });
+  Formularios.enviar(form, () => '/api/auth/reenviar', () => ({}), (d) => { msj.classList.add('ok'); msj.textContent = d.mensaje; });
+  document.getElementById('revisar').addEventListener('click', () => location.reload()); // el servidor redirige si ya está verificado
+  document.getElementById('salir').addEventListener('click', async () => { await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/'; });
+</script>
+</body>
+</html>

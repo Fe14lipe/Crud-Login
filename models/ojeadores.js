@@ -4,7 +4,7 @@ const db = require('./db');
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 
 exports.perfil = async (usuarioId) => (await q(
-  `SELECT u.id, u.nombre, u.email, u.estado, po.club, c.nombre AS club_catalogo, po.verificacion, po.nota_verificacion, po.edad, po.experiencia_anios,
+  `SELECT u.id, u.nombre, u.email, u.estado, po.club, c.nombre AS club_catalogo, po.verificacion, po.nota_verificacion, COALESCE(date_part('year', age(u.fecha_nacimiento))::int, po.edad) AS edad, po.experiencia_anios,
           po.cargo, po.descripcion, po.posiciones, po.interes_edad_min, po.interes_edad_max, po.zona, po.es_demo, po.acreditacion
    FROM usuarios u JOIN perfiles_ojeador po ON po.usuario_id = u.id LEFT JOIN clubes c ON c.id = po.club_id WHERE u.id = $1`, [usuarioId]))[0];
 
